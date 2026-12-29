@@ -6,12 +6,12 @@
 
 ## 下载软件
 
-- [GitHub Releases：下载完整桌面软件](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest)
-- [Linux x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-linux-x86_64.tar.gz)
-- [Windows x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-windows-x86_64.zip)
-- [macOS Apple Silicon 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-macos-arm64.tar.gz)
-- [macOS Intel 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-macos-x86_64.tar.gz)
-- [GitHub Actions 构建记录](https://github.com/zv201413/Sidestore-Livecontainer/actions/workflows/build.yml)
+- [GitHub Releases：下载完整桌面软件](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest)
+- [Linux x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-linux-x86_64.tar.gz)
+- [Windows x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-windows-x86_64.zip)
+- [macOS Apple Silicon 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-macos-arm64.tar.gz)
+- [macOS Intel 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-macos-x86_64.tar.gz)
+- [GitHub Actions 构建记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)
 
 **所有发布软件均由 GitHub Actions 在对应操作系统上编译和打包。**提供 Linux x86_64、Windows x86_64、macOS Apple Silicon 与 Intel 四种桌面包。推荐 Ubuntu 24.04、Windows 10/11 和 macOS 15 或更新版本；每个平台附带独立签名工具和 `SHA256SUMS-平台.txt`。
 

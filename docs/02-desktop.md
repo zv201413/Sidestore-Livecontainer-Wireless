@@ -1,6 +1,6 @@
 # 桌面软件使用教程
 
-从 [Releases](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest) 下载对应系统的软件包和校验文件，解压整个文件夹或 `.app`。电脑签名和无线安装在同一个窗口完成。
+从 [Releases](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest) 下载对应系统的软件包和校验文件，解压整个文件夹或 `.app`。电脑签名和无线安装在同一个窗口完成。
 
 ## 按系统打开软件
 
