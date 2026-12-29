@@ -1,57 +1,61 @@
-# LC Wireless：电脑签名与无线安装助手
+# LiveContainer + SideStore 无线安装教程
 
-把 **电脑签名、Remote Pairing 无线通道、配置备份、覆盖安装和结果核验** 合成一个图形工具。选择 IPA 与自己的配对文件，检查原应用，填写原签名账号，点击 **「签名并无线安装」** 即可按顺序执行；双重验证码在同一窗口输入。
+推荐使用 **Ultimate 三合一**：把 LiveContainer、SideStore 和 StikDebug / StikJIT 放在一个应用里，方便在 iPhone / iPad 上安装应用、续签和使用 JIT。
 
-本项目来自 2026-12-29 的实际排查：Ubuntu 无线覆盖更新 LiveContainer **3.8.11 → 3.8.18** 成功，随后恢复内置 SideStore 的配对与登录。与 LiveContainer、SideStore、iLoader 上游没有官方隶属关系。
+**已有可正常使用的 LiveContainer + SideStore，可以直接在设备上覆盖更新，无需先安装 SideInstaller。** 完全没有安装的用户，先看下方的首次安装入口。
 
-## 下载软件
+## 1. 下载三合一
 
-- [GitHub Releases：下载完整桌面软件](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest)
-- [Linux x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-linux-x86_64.tar.gz)
-- [Windows x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-windows-x86_64.zip)
-- [macOS Apple Silicon 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-macos-arm64.tar.gz)
-- [macOS Intel 桌面包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest/download/LCWireless-macos-x86_64.tar.gz)
-- [GitHub Actions 构建记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)
+前往 [三合一下载页](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/latest)，选择一个版本：
 
-**所有发布软件均由 GitHub Actions 在对应操作系统上编译和打包。**提供 Linux x86_64、Windows x86_64、macOS Apple Silicon 与 Intel 四种桌面包。推荐 Ubuntu 24.04、Windows 10/11 和 macOS 15 或更新版本；每个平台附带独立签名工具和 `SHA256SUMS-平台.txt`。
+| 版本 | 适合谁 | 下载 |
+| --- | --- | --- |
+| Ultimate 纯净版 | 只需要三合一功能，推荐优先选这个 | [下载 IPA](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/latest/download/LiveContainer-SideStore-3.8.18-Ultimate.ipa) |
+| Ultimate-ThemeMod | 需要内置主题、Mod 和悬浮切换 | [下载 IPA](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/latest/download/LiveContainer-SideStore-3.8.18-Ultimate-ThemeMod.ipa) |
 
-下载软件压缩包和校验文件到同一个文件夹，在该文件夹运行：
+两个版本共用应用标识，选择一个即可。下载链接指向三合一项目的正式发布页。
 
-```bash
-sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt
-tar -xzf LCWireless-linux-x86_64.tar.gz
-./LCWireless/LCWireless
-```
+## 2. 更新前准备
 
-Windows 解压后双击 `LCWireless/LCWireless.exe`；macOS 解压后打开 `LCWireless.app`。具体步骤和各平台校验命令见 [桌面软件教程](docs/02-desktop.md)。保留完整文件夹或 `.app`；签名工具、后台任务和运行依赖随完整包提供。
+1. 在原 LC 中导出重要应用数据，保存自己的配对文件。
+2. 确认原内置 SideStore 能正常登录、安装或刷新应用。
+3. 继续使用原来签名安装这份 LC 的 **同一个 Apple ID**。
 
-## 开始操作
+保留原应用，在它的基础上覆盖更新。
 
-1. 先看 [准备条件与首次安装](docs/01-prepare.md)。这个工具用于已有 LC 的覆盖更新；完全没有 LC 或 Remote Pairing 的用户，先走官方首次安装流程。
-2. 按 [桌面软件使用教程](docs/02-desktop.md) 填写信息、检查无线连接，再一键签名安装。
-3. 安装后按 [内置 SideStore 登录与设备端续签](docs/03-sidestore.md) 恢复配对选择、网络和 Apple 登录。
-4. 遇到错误看 [按失败阶段排查](docs/04-troubleshooting.md)。命令行操作见 [进阶教程](docs/05-cli.md)。
-5. 想使用新的三合一包或手机端首次安装，见 [Ultimate 与 SideInstaller](docs/07-ultimate-and-sideinstaller.md)。
+## 3. 用现有 SideStore 安装
 
-电脑签名用的是自己的 Apple ID，iPad 内置 SideStore 也继续使用原签名账号。电脑登录成功不会替代 iPad 上的登录。
+1. 打开原 LC，进入内置 **SideStore → 我的应用（My Apps）**。
+2. 点击 **＋**，从「文件」中选择刚下载的三合一 IPA。
+3. 如果询问是否保留扩展，选择 **Keep App Extensions（保留扩展）**。
+4. 等待安装完成，再打开 LC，检查原应用和数据是否可用。
 
-## 功能与实测范围
+如果出现应用标识不匹配、安装错误或原应用没有被覆盖，先按 [详细升级说明](docs/07-ultimate-and-sideinstaller.md) 核对，不要先卸载原应用。
 
-| 能力 | 软件行为 / 验证情况 |
-| --- | --- |
-| 电脑签名 | 使用基于 `nab138/isideload` 修改的 `isidecli`；不把密码放进命令行参数 |
-| 无线通道 | 使用自己的 Remote Pairing 文件，经用户态 RSD 隧道连接设备，不要求管理员权限 |
-| 覆盖更新 | 安装前核对 Bundle ID、Team、设备 UDID 和描述文件有效期，自动备份小型配置文件 |
-| 数据核验 | 对比安装前后版本、配置文件存在情况与哈希；备份不包含全部客体应用、Keychain 或 App Group |
-| 日常续签 | 在 iPad 内置 SideStore 完成；需另行核对 Refresh 后有效期延长 |
-| 新图形界面 | 构建流程执行离线身份检查测试和界面启动检查；新发布版尚未重复执行真实设备覆盖安装 |
+## 4. 配对并验证续签
 
-原实际安装回执显示：原签名身份及设备描述文件匹配、安装成功、原 Documents 目录项存在、8/8 份配置文件仍在；**数据容器路径有变化，不能据此声称所有数据完全不变**。用户确认升级后的 LC 能打开，Pairing 变为 Verified，并在网络和密码修正后确认登录成功。详见 [验证与来源](docs/06-evidence.md)。
+1. 按系统要求开启 **设置 → 隐私与安全性 → 开发者模式**。
+2. 打开 LC → **设置 → 性能与 JIT 中心**，按页面提示核对或同步本设备的配对文件，并检查设备连接。
+3. 进入内置 SideStore，确认配对有效，登录原签名 Apple ID。
+4. 手动 **Refresh** 一个应用，确认到期时间延长。
 
-账户密码只用于本次进程，界面启动任务后清空密码输入框。签名库会在本机系统钥匙串保存认证状态与签名材料；配对文件、签名后的应用、备份和回执留在自己的电脑。
+免费账号签名通常约 7 天，需要定期续签。需要 JIT 的应用，再按 [三合一项目的 JIT 教程](https://github.com/123huaiyy/LiveContainer-Ultimate/blob/main/docs/JIT配置教程.md) 设置。
 
-## 源码与 GitHub 构建
+已有可用的配对和网络配置时，可以先沿用。三合一是否能自配对、免回环 VPN，取决于系统版本和实际连接情况；集成在一个应用里并不表示所有设备都能免电脑首次安装。
 
-桌面入口：[scripts/desktop.py](scripts/desktop.py)。无线后端：[scripts/wireless.py](scripts/wireless.py)。签名源码：[vendor/isideload](vendor/isideload)。上游基线与许可证见 [THIRD_PARTY.md](THIRD_PARTY.md)，修改差异见 [patches/isideload-lc-public.patch](patches/isideload-lc-public.patch)。
+## 设备上还没有 LC？
 
-推送到 `main` 会在 GitHub 构建可下载的 Actions artifact；推送 `v*` 标签会构建并上传 GitHub Release。没有把本地编译结果提交进仓库。
+- **电脑首次安装**：按 [首次安装指南](docs/01-prepare.md#完全没有安装时)，用 iLoader 完成安装与配对。
+- **想从设备端开始安装**：看 [SideInstaller 的适用条件](docs/07-ultimate-and-sideinstaller.md#sideinstaller-是另一个设备端安装工具)，再按 [官方安装网页](https://sideinstaller.net/install.html) 操作。
+
+两种入口的要求不同，按自己的系统版本选择。已有 SideStore 的用户直接按上面的升级步骤操作。
+
+## 常见问题与备用工具
+
+- [SideStore 配对、登录与续签](docs/03-sidestore.md)
+- [常见错误排查](docs/04-troubleshooting.md)，含 jkcoxson 连接、密码和 Anisette 错误
+- [三合一升级与 SideInstaller 详细说明](docs/07-ultimate-and-sideinstaller.md)
+- [电脑无线安装助手](docs/02-desktop.md)：用于电脑签名和覆盖更新，仍处于试用阶段；当前 GitHub 构建包见 [Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)
+- [命令行用法](docs/05-cli.md) · [源码与许可证](THIRD_PARTY.md)
+
+本仓库整理操作教程，并保留电脑助手作为备用方案；三合一由 [LiveContainer-Ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate) 项目维护。以上三合一步骤依据上游说明整理，尚未在所有系统版本上实测。

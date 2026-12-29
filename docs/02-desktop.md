@@ -1,6 +1,8 @@
 # 桌面软件使用教程
 
-从 [Releases](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/latest) 下载对应系统的软件包和校验文件，解压整个文件夹或 `.app`。电脑签名和无线安装在同一个窗口完成。
+电脑助手用于需要电脑签名和覆盖更新的情况；已有可正常使用的 SideStore，优先按 [首页三合一教程](../README.md) 在设备上更新。
+
+当前助手仍处于试用阶段，尚未发布正式 Release。可从 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml) 中已成功的平台任务下载对应 artifact（需要登录 GitHub），解压后取得软件包和校验文件，再解压完整软件文件夹或 `.app`。不要从尚未成功的任务下载。电脑签名和无线安装在同一个窗口完成。
 
 ## 按系统打开软件
 
@@ -52,4 +54,4 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 源码启动需要 Python 3.13、Tk 和 `requirements.txt` 的依赖。优先下载完整 GitHub 桌面软件包，已包含签名工具。
 
-开发者使用 `uv` 时可运行 `bash start.sh`。从 GitHub Release 下载单独签名工具，放到 `downloads/isidecli-linux-x86_64` 并 `chmod +x`；源码启动不会编译 Rust。需要新的二进制时运行仓库的 GitHub Actions 构建。
+开发者使用 `uv` 时可运行 `bash start.sh`。从 GitHub Actions artifact 取得单独签名工具，放到 `downloads/isidecli-linux-x86_64` 并 `chmod +x`；源码启动不会编译 Rust。需要新的二进制时运行仓库的 GitHub Actions 构建。

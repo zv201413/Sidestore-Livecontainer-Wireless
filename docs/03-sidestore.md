@@ -1,54 +1,47 @@
-# 内置 SideStore 登录与设备端续签
+# SideStore 配对、登录与续签
 
-安装后的修复分成配对、远程认证连接和 Apple 登录三步。先检查当前状态，已经通过的步骤无需反复重置。
+安装或覆盖更新完成后，在 iPhone / iPad 上继续以下步骤。若使用过电脑签名，电脑端登录不会自动登录内置 SideStore。
 
-## Pairing 没有加载
+## 1. 选择配对文件
 
-升级后如果显示未找到配对文件，但文件仍在：
+1. 打开 LC，进入内置 SideStore → **Settings → Pairing File Management**。
+2. 选择自己设备的 Remote Pairing 文件；已有文件时，长按 **Remote Pairing File** 卡片，选择 **Set as Preferred**。
+3. 按当前版本要求开启设备通道所需的回环 VPN，再彻底关闭并重新打开 LC。
+4. 进入 **Health Check**，确认 Pairing 显示 **Verified**。
 
-1. 内置 SideStore → **Settings → Pairing File Management**。
-2. 长按 **Remote Pairing File** 卡片，选择 **Set as Preferred**。
-3. 从后台彻底关闭 LC，再重新打开。
-4. 保持所用回环 VPN 配置开启，进入 **Health Check**，确认 Pairing 为 **Verified**。
+文件仍在但未加载时，先选择首选文件，无需先删除。没有文件的用户按 [准备指南](01-prepare.md) 完成配对。
 
-本次两份配对文件都还在且设备标识一致，缺少的是活动 / 首选协议选择；设置 Preferred 后用户确认 Verified。不要看到未加载就先删除配对文件。
+## 2. 登录原签名账号
 
-## jkcoxson 的远程连接
+在内置 SideStore 登录 **原来安装这份 LC 的自己的 Apple ID**，输入该账号当前的账户密码，并完成双重验证。
 
-电脑签名使用 `ani.iloader.app`，iPad 内置 SideStore 可以独立选择当前正常的远程来源。这里的服务器提供 Apple 认证所需的 Anisette 数据，签名证书仍由 Apple 签发。
+Anisette 服务器选择当前能够正常登录的来源；如果使用远程服务器，关闭 **On-Device Anisette** 并按提示重启。排错时关闭服务器自动轮换，固定一个来源测试。jkcoxson 是可选来源之一，无需强制更改已经正常工作的设置。
 
-本次 jkcoxson 出现 `Socket is not connected`，日志失败地址是：
+## 3. 手动验证续签
 
-```text
-https://mac-ani.jkcoxson.com/v3/provisioning_session
-```
+登录成功后，手动 **Refresh** 一个应用，查看到期时间或剩余天数是否延长。免费账号签名通常约 7 天，之后需要定期续签。
 
-这是 WebSocket 注册通道；普通 `/v3/client_info` 返回 200 不能证明该通道和 Apple 登录正常。
+Pairing Verified 和登录成功只是前面的步骤，确认有效期延长后才说明这次续签成功。后台、锁屏或定时续签需在自己的设备上另行验证。
 
-用户使用小火箭（Shadowrocket）时，实际采取的规则为：
+## jkcoxson 连接失败
 
-```text
-DOMAIN,mac-ani.jkcoxson.com,PROXY
-```
+如果 Pairing 已 Verified，但登录报 **Socket is not connected**，先查看日志中的失败地址。对于 mac-ani.jkcoxson.com 的连接错误，可以在小火箭（Shadowrocket）中添加域名规则：
 
-界面操作：配置 → 当前配置 → 规则 → 添加规则，类型选 **DOMAIN**，域名填 `mac-ani.jkcoxson.com`，策略选 **当前能正常上网的代理节点或代理组**。策略可能显示具体节点名。保存、重新连接小火箭，再彻底关闭并重开 LC。
+1. 配置 → 当前配置 → 规则 → 添加规则。
+2. 类型选择 **DOMAIN**，域名填写 **mac-ani.jkcoxson.com**。
+3. 策略选择 **当前能正常上网的代理节点或代理组**，例如正在使用的节点名称。
+4. 保存并重新连接小火箭，再彻底关闭、重开 LC，重试登录。
 
-本次为该域名选了代理；不要把整个局域网和设备回环地址也一并送进代理。小火箭 / Loon 的设备回环配置属于另一条通道，仍需保留。其他网络可以选择实测能完成登录和续签的来源与路径，jkcoxson 不是永久必选项。
+规则示例中的 PROXY 要替换为自己配置里可用的代理策略：
 
-## Apple 账号和密码
+    DOMAIN,mac-ani.jkcoxson.com,PROXY
 
-在内置 SideStore 登录 **电脑签名时使用的同一个自己的 Apple ID**。如果提示正确密码，核对账号是否一致、键盘是否多输入空格、密码是否是该账号当前的正确密码，并完成双重验证。
+只为该域名设置策略；设备的局域网地址保持直连，SideStore 所需回环规则继续保留。若直连已能正常登录，可沿用原设置。
 
-本次代理规则已正确后，错误变成密码提示；用户核对电脑签名使用的账号密码并重试，明确确认成功。不能把这一步的结果全部归因于换服务器。
+## 其他常见错误
 
-## 旧 Anisette 状态被拒绝
+- **密码不正确**：核对原签名账号、当前账户密码和输入中的空格，再完成双重验证。
+- **-45061 / reprovision required / adi_pb 状态错误**：按当前版本的退出账号或重置 Anisette 操作重新生成认证状态；取消保留旧 Anisette data，保留正确的配对文件和所需签名证书。
+- **服务器返回 502**：选择当前可用的远程来源，或等待该服务恢复。
 
-出现 `-45061`、`adi_pb is not modern-profile state`、`reprovision required`，说明服务器拒绝已有注册状态。仅改 Client Info / User Agent 不能把旧状态转换成新格式。
-
-按当前版本退出账号 / 重置 Anisette 的 UI，**取消保留旧 Anisette data**，保留签名证书和已经正确的配对文件，重新登录生成状态。服务器自动轮换先关闭，固定本次测试的来源。正常工作的配置无需为了符合旧截图强行重置。
-
-2026-12-29 当时 `ani.sidestore.app` / `.io` 返回 502，而 jkcoxson 普通信息接口可达。这是当时的探测记录，不代表这些服务今天永远不可用。
-
-## 验证续签
-
-Pairing Verified、Apple 登录成功后，手动 Refresh 一个应用，核对到期时间或剩余天数延长。免费开发者签名通常约 7 天。定时、锁屏、后台自动续签需要独立测试，本轮没有对应回执。
+更多错误见 [按失败阶段排查](04-troubleshooting.md)。
