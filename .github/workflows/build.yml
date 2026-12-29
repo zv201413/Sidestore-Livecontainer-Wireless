@@ -4,25 +4,23 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Build all platforms or retry Apple Silicon only
+        type: choice
+        options: [all, macos-arm64]
+        default: all
 permissions:
   contents: read
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.ref }}-${{ inputs.platform || 'all' }}
   cancel-in-progress: true
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            platform: linux-x86_64
-          - os: windows-latest
-            platform: windows-x86_64
-          - os: macos-15
-            platform: macos-arm64
-          - os: macos-15-intel
-            platform: macos-x86_64
+        include: ${{ fromJSON(inputs.platform == 'macos-arm64' && '[{"os":"macos-26","platform":"macos-arm64"}]' || '[{"os":"ubuntu-24.04","platform":"linux-x86_64"},{"os":"windows-latest","platform":"windows-x86_64"},{"os":"macos-26","platform":"macos-arm64"},{"os":"macos-15-intel","platform":"macos-x86_64"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
