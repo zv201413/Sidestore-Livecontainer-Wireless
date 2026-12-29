@@ -33,7 +33,7 @@
 
 ## 路线二：我们的电脑助手，尽量一步完成
 
-1. 下载并打开 [LC Wireless 试用软件](docs/02-desktop.md#下载与打开)。当前下载在 GitHub Actions，需登录 GitHub。
+1. 下载并打开 [LC Wireless 试用软件](docs/02-desktop.md#下载与打开)。[Linux 完整软件包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/desktop-preview-20261229/LCWireless-linux-x86_64.tar.gz) 可直接下载，无需登录 GitHub；其他平台见详细下载说明。
 2. 电脑和设备连接同一局域网，保持设备解锁。准备 [本设备的 Remote Pairing 文件](docs/01-prepare.md) 和当前 Wi-Fi 地址。
 3. 选择 **「覆盖更新已有 LC」** 或 **「首次无线安装（已有配对文件）」**。
 4. 选择 IPA、配对文件，填写设备地址、Apple ID 和密码，点击 **「签名并无线安装」**。

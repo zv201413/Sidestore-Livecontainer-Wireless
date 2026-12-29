@@ -4,7 +4,12 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 ## 下载与打开
 
-当前软件为试用版，从 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml) 中最新成功的平台任务下载 artifact，需要登录 GitHub。先解压 artifact，取得下面的软件包和对应 SHA256SUMS 文件，再解压完整软件。
+当前 Linux 试用版已发布，可从 [软件下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/desktop-preview-20261229) 直接取得，无需登录 GitHub：
+
+- [Linux x86_64 完整软件包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/desktop-preview-20261229/LCWireless-linux-x86_64.tar.gz)
+- [SHA256 校验文件](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/desktop-preview-20261229/SHA256SUMS-linux-x86_64.txt)
+
+其他平台从 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml) 中已成功的平台任务下载 artifact，需要登录 GitHub。先解压 artifact 取得软件包，再解压完整软件。
 
 当前开发构建优先提供 Linux；Windows 和 macOS 的历史包不一定包含新界面，以对应任务的源码版本和上传文件为准。
 
@@ -60,6 +65,6 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 ## 验证状态
 
-新的一键流程、首次安装与覆盖更新分流、错误身份拦截、自动端口选择和隧道清理通过离线测试与界面启动检查；尚未重新执行真实设备安装。下载包由 GitHub Actions 编译并检查启动。
+新的一键流程、首次安装与覆盖更新分流、错误身份拦截、自动端口选择和隧道清理通过 31 项离线测试与界面启动检查；尚未重新执行真实设备安装。当前 Linux 下载包由 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/runs/52552760054) 编译并检查启动，本机另行通过下载包 SHA256 校验和启动检查。
 
 源码运行见 [命令行教程](05-cli.md)。使用 uv 可运行 `bash start.sh`，签名工具从对应 Actions artifact 取得；源码启动不编译 Rust。
