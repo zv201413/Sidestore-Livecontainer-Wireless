@@ -31,6 +31,7 @@ Windows 解压后双击 `LCWireless/LCWireless.exe`；macOS 解压后打开 `LCW
 2. 按 [桌面软件使用教程](docs/02-desktop.md) 填写信息、检查无线连接，再一键签名安装。
 3. 安装后按 [内置 SideStore 登录与设备端续签](docs/03-sidestore.md) 恢复配对选择、网络和 Apple 登录。
 4. 遇到错误看 [按失败阶段排查](docs/04-troubleshooting.md)。命令行操作见 [进阶教程](docs/05-cli.md)。
+5. 想使用新的三合一包或手机端首次安装，见 [Ultimate 与 SideInstaller](docs/07-ultimate-and-sideinstaller.md)。
 
 电脑签名用的是自己的 Apple ID，iPad 内置 SideStore 也继续使用原签名账号。电脑登录成功不会替代 iPad 上的登录。
 
