@@ -7,22 +7,23 @@
 ## 下载软件
 
 - [GitHub Releases：下载完整桌面软件](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest)
-- [桌面软件 `LCWireless-linux-x86_64.tar.gz`](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-linux-x86_64.tar.gz)
-- [单独的电脑签名工具 `isidecli-linux-x86_64`](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/isidecli-linux-x86_64)
-- [SHA256SUMS 校验文件](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/SHA256SUMS)
+- [Linux x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-linux-x86_64.tar.gz)
+- [Windows x86_64 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-windows-x86_64.zip)
+- [macOS Apple Silicon 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-macos-arm64.tar.gz)
+- [macOS Intel 桌面包](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest/download/LCWireless-macos-x86_64.tar.gz)
 - [GitHub Actions 构建记录](https://github.com/zv201413/Sidestore-Livecontainer/actions/workflows/build.yml)
 
-**所有发布软件均由 GitHub Actions 编译和打包。**仓库保留源码、修改补丁及构建流程。当前提供 **Linux x86_64** 软件包，推荐 Ubuntu 24.04 桌面环境；Windows、macOS 原生软件包暂未提供。
+**所有发布软件均由 GitHub Actions 在对应操作系统上编译和打包。**提供 Linux x86_64、Windows x86_64、macOS Apple Silicon 与 Intel 四种桌面包。推荐 Ubuntu 24.04、Windows 10/11 和 macOS 15 或更新版本；每个平台附带独立签名工具和 `SHA256SUMS-平台.txt`。
 
 下载软件压缩包和校验文件到同一个文件夹，在该文件夹运行：
 
 ```bash
-sha256sum --ignore-missing -c SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt
 tar -xzf LCWireless-linux-x86_64.tar.gz
 ./LCWireless/LCWireless
 ```
 
-解压后保留整个 `LCWireless` 文件夹，不能只移动其中的主程序；签名工具和运行依赖随完整桌面包提供。
+Windows 解压后双击 `LCWireless/LCWireless.exe`；macOS 解压后打开 `LCWireless.app`。具体步骤和各平台校验命令见 [桌面软件教程](docs/02-desktop.md)。保留完整文件夹或 `.app`；签名工具、后台任务和运行依赖随完整包提供。
 
 ## 开始操作
 

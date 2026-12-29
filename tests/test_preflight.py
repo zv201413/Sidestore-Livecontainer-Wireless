@@ -4,11 +4,15 @@ import datetime as dt
 import os
 from pathlib import Path
 import plistlib
-import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import pkcs7
+from cryptography.x509.oid import NameOID
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import wireless
@@ -20,10 +24,13 @@ class PreflightTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.temp.name)
-        cls.cert, cls.key = cls.root / 'cert.pem', cls.root / 'key.pem'
-        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-                        '-subj', '/CN=Offline test fixture', '-keyout', str(cls.key), '-out', str(cls.cert)],
-                       check=True, capture_output=True)
+        cls.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'Offline test fixture')])
+        now = dt.datetime.now(dt.timezone.utc)
+        cls.cert = (x509.CertificateBuilder().subject_name(subject).issuer_name(subject)
+                    .public_key(cls.key.public_key()).serial_number(x509.random_serial_number())
+                    .not_valid_before(now - dt.timedelta(minutes=1)).not_valid_after(now + dt.timedelta(days=1))
+                    .sign(cls.key, hashes.SHA256()))
 
     @classmethod
     def tearDownClass(cls):
@@ -37,11 +44,10 @@ class PreflightTests(unittest.TestCase):
                    'ExpirationDate': dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(days=1),
                    'Entitlements': {'application-identifier': 'TESTTEAM.test.lc'}}
         profile.update(overrides)
-        source = self.root / 'profile.xml'
-        source.write_bytes(plistlib.dumps(profile))
-        subprocess.run(['openssl', 'cms', '-sign', '-binary', '-nodetach', '-outform', 'DER',
-                        '-in', str(source), '-signer', str(self.cert), '-inkey', str(self.key),
-                        '-out', str(app / 'embedded.mobileprovision')], check=True, capture_output=True)
+        envelope = (pkcs7.PKCS7SignatureBuilder().set_data(plistlib.dumps(profile))
+                    .add_signer(self.cert, self.key, hashes.SHA256())
+                    .sign(serialization.Encoding.DER, [pkcs7.PKCS7Options.Binary]))
+        (app / 'embedded.mobileprovision').write_bytes(envelope)
         return app
 
     def test_valid_cms_profile_and_identity(self):

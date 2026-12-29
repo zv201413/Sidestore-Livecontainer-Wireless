@@ -24,6 +24,8 @@ target/
 downloads/isidecli-*
 downloads/*.tar.gz
 downloads/SHA256SUMS
+downloads/SHA256SUMS-*.txt
+downloads/*.zip
 build/
 dist/
 *.spec

@@ -1,6 +1,21 @@
 # 桌面软件使用教程
 
-从 [Releases](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest) 下载 `LCWireless-linux-x86_64.tar.gz`，校验并解压整个文件夹，运行 `LCWireless`。电脑签名和无线安装在同一个窗口完成。
+从 [Releases](https://github.com/zv201413/Sidestore-Livecontainer/releases/latest) 下载对应系统的软件包和校验文件，解压整个文件夹或 `.app`。电脑签名和无线安装在同一个窗口完成。
+
+## 按系统打开软件
+
+| 系统 | 软件包 | 打开方式 |
+| --- | --- | --- |
+| Linux x86_64 | `LCWireless-linux-x86_64.tar.gz` | 解压后运行 `LCWireless/LCWireless` |
+| Windows x86_64 | `LCWireless-windows-x86_64.zip` | 解压后双击 `LCWireless/LCWireless.exe` |
+| macOS Apple Silicon | `LCWireless-macos-arm64.tar.gz` | 解压后将 `LCWireless.app` 拖入「应用程序」并打开 |
+| macOS Intel | `LCWireless-macos-x86_64.tar.gz` | 同上，使用 Intel 包 |
+
+macOS 在「关于本机」查看芯片：Apple M 系列选 arm64，Intel 选 x86_64。macOS 包没有 Apple Developer ID 公证；若系统要求确认来源，在「隐私与安全性」中针对本应用使用系统提供的打开操作。无需关闭整个系统的安全设置。
+
+Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。macOS 校验：`shasum -a 256 LCWireless-macos-arm64.tar.gz`，与对应 `SHA256SUMS-macos-arm64.txt` 比较。Windows PowerShell 校验：`Get-FileHash .\LCWireless-windows-x86_64.zip -Algorithm SHA256`，与 `SHA256SUMS-windows-x86_64.txt` 比较。
+
+完整包包含原生后台任务与签名工具，Windows 用户无需另外配置 Python 或 OpenSSL。允许本应用访问设备所在的局域网，保持 iPad 解锁并核对网络互通。
 
 ## 填写窗口
 

@@ -4,7 +4,7 @@
 
 ## 准备自己的文件
 
-- Linux x86_64 桌面电脑和 iPhone / iPad，连接可互通的同一局域网。推荐 Ubuntu 24.04。
+- Linux、Windows 或 macOS 桌面电脑和 iPhone / iPad，连接可互通的同一局域网。推荐 Ubuntu 24.04、Windows 10/11、macOS 15+。
 - 已安装的 LiveContainer + SideStore 一体包，记录原签名 Apple ID、完整 Bundle ID 和 Team ID。
 - 从 [LiveContainer 官方 Releases](https://github.com/LiveContainer/LiveContainer/releases) 下载的一体 IPA，文件名包含 `+SideStore`。原独立 LiveContainer IPA 的使用方式不同。
 - 自己设备的 **Remote Pairing** 文件，以及设备当前 Wi-Fi 地址和 Remote Pairing 端口。

@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 import logging
+import platform
 import os
 from pathlib import Path
 import queue
@@ -23,7 +24,16 @@ def signer_path():
     bundled = resources() / 'bin' / name
     if bundled.exists():
         return bundled
-    return resources() / 'downloads' / ('isidecli-windows-x86_64.exe' if sys.platform == 'win32' else 'isidecli-linux-x86_64')
+    system = 'windows' if sys.platform == 'win32' else 'macos' if sys.platform == 'darwin' else 'linux'
+    arch = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x86_64'
+    return resources() / 'downloads' / f'isidecli-{system}-{arch}{".exe" if sys.platform == "win32" else ""}'
+
+
+def worker_command():
+    if getattr(sys, 'frozen', False):
+        name = 'LCWirelessWorker.exe' if sys.platform == 'win32' else 'LCWirelessWorker'
+        return [str(resources() / 'bin' / name)]
+    return [sys.executable, str(Path(__file__).resolve()), '--worker']
 
 
 def emit(event, **data):
@@ -157,7 +167,7 @@ class App:
                 '将使用所填账号签名并覆盖同一 Bundle ID 的 LC。\n请确认已导出重要客体数据；自动备份仅包含小型配置文件。'):
             return
         config['action'] = action
-        command = [sys.executable, '--worker'] if getattr(sys, 'frozen', False) else [sys.executable, str(Path(__file__).resolve()), '--worker']
+        command = worker_command()
         kwargs = {'start_new_session': True} if os.name != 'nt' else {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', **kwargs)

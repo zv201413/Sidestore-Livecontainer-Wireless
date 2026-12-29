@@ -6,9 +6,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from desktop import signer_path
 
 p = argparse.ArgumentParser(description=__doc__)
-p.add_argument('--tool', default=str(Path(__file__).resolve().parents[1] / 'downloads/isidecli-linux-x86_64'))
+p.add_argument('--tool', default=str(signer_path()))
 p.add_argument('--ipa', required=True)
 p.add_argument('--output', required=True, help='New .app directory, preferably under private/')
 p.add_argument('--udid', required=True)

@@ -8,7 +8,6 @@ import json
 import logging
 import os
 import plistlib
-import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 from wifi_connection import load_record, open_rsd
@@ -17,8 +16,9 @@ from wifi_connection import load_record, open_rsd
 def private_write(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
-    os.fchmod(fd, 0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+    if hasattr(os, 'fchmod'):
+        os.fchmod(fd, 0o600)
     with os.fdopen(fd, 'wb') as f:
         f.write(data)
 
@@ -30,10 +30,11 @@ def validate_app(path, bundle_id, team_id, udid):
     info = plistlib.loads((path / 'Info.plist').read_bytes())
     if info.get('CFBundleIdentifier') != bundle_id:
         raise ValueError('Signed Bundle ID differs from --bundle-id; stop before installing')
-    profile = subprocess.run(['openssl', 'cms', '-verify', '-noverify', '-inform', 'DER',
-                              '-in', str(path / 'embedded.mobileprovision')],
-                             check=True, capture_output=True).stdout
-    profile = plistlib.loads(profile)
+    from asn1crypto import cms
+    envelope = cms.ContentInfo.load((path / 'embedded.mobileprovision').read_bytes())
+    if envelope['content_type'].native != 'signed_data':
+        raise ValueError('Provisioning profile is not a CMS signed-data envelope')
+    profile = plistlib.loads(envelope['content']['encap_content_info']['content'].native)
     if team_id not in profile.get('TeamIdentifier', []):
         raise ValueError('Provisioning profile belongs to a different Team')
     if udid not in profile.get('ProvisionedDevices', []):
