@@ -54,6 +54,13 @@ class PreflightTests(unittest.TestCase):
         info = wireless.validate_app(self.make_app(), 'test.lc', 'TESTTEAM', 'TESTDEVICE')
         self.assertEqual(info['CFBundleShortVersionString'], '1.2.3')
 
+    def test_first_install_identity_comes_from_signed_output(self):
+        self.assertEqual(wireless.signed_identity(self.make_app()), ('test.lc', 'TESTTEAM'))
+
+    def test_first_install_identity_rejects_ambiguous_profile(self):
+        with self.assertRaisesRegex(ValueError, 'unambiguous'):
+            wireless.signed_identity(self.make_app(TeamIdentifier=['ONE', 'TWO']))
+
     def test_wrong_bundle_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Bundle ID'):
             wireless.validate_app(self.make_app(), 'different.lc', 'TESTTEAM', 'TESTDEVICE')

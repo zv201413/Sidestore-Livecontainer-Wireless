@@ -16,4 +16,8 @@
 
 本仓库自行编写的桌面和无线脚本按 GPL-3.0 发布，见 `COPYING`；根目录 `LICENSE` 保留签名工具上游的 MIT 许可。发布包内同时附带本说明、GPL-3.0 文本和依赖许可证清单。
 
+## 设备端官方路线参考
+
+教程引用 [SideInstaller by FrizzleM & Cyberfilo](https://github.com/FrizzleM/SideInstaller) 和 [siboot](https://github.com/FrizzleM/siboot) 的设备端安装流程及公开兼容条件，下载入口指向官方来源。电脑助手的端口发现、首次安装与覆盖更新分流由本仓库使用 pymobiledevice3 独立实现，没有复制 SideInstaller / siboot 的源码、界面资源或安装包。SideInstaller 的源码与官方发布包遵循其自定义许可证，详见 [官方许可](https://github.com/FrizzleM/SideInstaller/blob/main/LICENSE.md)。
+
 PyInstaller 按其许可证及打包例外用于生成桌面包。本项目不重新分发 LiveContainer IPA，也不提供 Apple 账号、证书或配对文件；IPA 从官方来源下载。

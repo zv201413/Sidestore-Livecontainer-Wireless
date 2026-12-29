@@ -1,6 +1,6 @@
 # 命令行与可复用工具
 
-普通用户优先使用 [桌面软件](02-desktop.md)。下面用于理解软件执行了哪些步骤；签名二进制从 GitHub Release 下载，Python 依赖需自行安装。
+普通用户优先使用 [桌面软件](02-desktop.md)。下面用于理解软件执行了哪些步骤；签名二进制从 GitHub Actions artifact 取得，Python 依赖需自行安装。
 
 ```bash
 uv venv --python 3.13 .venv
@@ -33,6 +33,8 @@ chmod +x downloads/isidecli-linux-x86_64
 
 输出必须是一个尚不存在的 `.app` 目录。签名器默认保留本次成功使用的客户端描述；可用 `ANISETTE_CLIENT_INFO`、`ANISETTE_USER_AGENT` 环境变量覆盖。多团队账号通过 `EXPECTED_TEAM_ID` 选择原团队；证书到上限时停止，不自动撤销证书。
 
+无线命令默认 `--port 0`，自动查找所填设备 IP 对应的服务；指定实际端口后只使用该端口。
+
 ## 只做本地身份检查
 
 ```bash
@@ -64,3 +66,7 @@ chmod +x downloads/isidecli-linux-x86_64
 ```
 
 也可以单独使用 `backup-config` 命令做配置备份。`netmuxd` 曾用于前期通道排查，最终成功的安装路径使用用户态 Remote Pairing RSD；正常使用桌面助手无需同时启动 netmuxd。
+
+## 首次无线安装
+
+设备已有本机有效 Remote Pairing，但没有目标应用时，使用 `install --mode first-install`，其余参数与安装命令相同。该模式执行 Install，不要求配置备份目录；若发现相同 Bundle ID 的应用已安装，则停止。默认仍是 upgrade 模式，不能用首次模式替代已有应用的覆盖更新。

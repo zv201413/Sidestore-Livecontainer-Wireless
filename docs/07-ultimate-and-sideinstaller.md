@@ -6,11 +6,13 @@
 
 项目 README 明确支持通过现有内置 SideStore 导入三合一 IPA 覆盖安装。更新时保持原签名账号及应用标识，并选择 **Keep App Extensions（保留扩展）**。先在 LC 导出重要客体数据和配对文件；上游对保留数据的说明不能替代自己设备上的安装后核验。
 
-本仓库电脑助手也使用通用 IPA 签名和安装流程，没有写死 LC 版本；三合一包只有通过原 Bundle ID、Team、设备描述文件等检查，才会进入覆盖安装。目前没有用这份第三方 IPA 完成桌面助手的真实设备实测。
+本仓库电脑助手也使用通用 IPA 签名和安装流程，没有写死 LC 版本；三合一包只有通过 Bundle ID、Team、设备描述文件等检查，才会进入安装。已有应用选择覆盖更新；设备已有有效 Remote Pairing、尚无 LC 时可选择首次无线安装。新流程尚未用这份第三方 IPA 完成真实设备实测。
 
 ## SideInstaller 是另一个设备端安装工具
 
 [SideInstaller 官方安装网页](https://sideinstaller.net/install.html) 的入口安装的是 **SideInstaller 本身**，并非直接安装三合一。装好 SideInstaller 后，可以导入自选 IPA，或使用它的 `sideinstaller://install?url=...` 功能安装三合一文件。官方项目说明见 [FrizzleM/SideInstaller](https://github.com/FrizzleM/SideInstaller)。
+
+最新 siboot 还支持直接从「文件」或链接安装自选 IPA，可以直接导入三合一，无需先安装 SideInstaller。完整步骤见 [官方首次免电脑路线](08-no-computer.md)。
 
 | 设备情况 | 官方当前说明 |
 | --- | --- |
@@ -23,4 +25,4 @@
 
 三合一项目还宣称支持本机无线自配对、在部分新系统直连可用时免回环续签；这些是上游能力说明，不能据此承诺任何系统和网络都免配对、免 VPN 或从零免电脑。保持现有成功配置，再按具体系统和失败阶段处理。
 
-本页为文档核对结果，没有在用户设备安装 SideInstaller 或三合一，也没有重新修改用户已成功的 SideStore 配置。
+本页依据上游文档整理，尚未对 SideInstaller 和三合一完成真实设备安装验证。

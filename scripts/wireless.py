@@ -48,6 +48,21 @@ def validate_app(path, bundle_id, team_id, udid):
     return info
 
 
+def signed_identity(path):
+    """Read the signer's output for first installs where there is no old app identity."""
+    from asn1crypto import cms
+    path = Path(path)
+    info = plistlib.loads((path / 'Info.plist').read_bytes())
+    envelope = cms.ContentInfo.load((path / 'embedded.mobileprovision').read_bytes())
+    if envelope['content_type'].native != 'signed_data':
+        raise ValueError('Provisioning profile is not a CMS signed-data envelope')
+    profile = plistlib.loads(envelope['content']['encap_content_info']['content'].native)
+    teams = profile.get('TeamIdentifier', [])
+    if len(teams) != 1 or not teams[0] or not info.get('CFBundleIdentifier'):
+        raise ValueError('Cannot read an unambiguous signed Bundle ID and Team')
+    return info['CFBundleIdentifier'], teams[0]
+
+
 async def backup_config(rsd, bundle_id, dest):
     from pymobiledevice3.services.house_arrest import HouseArrestService
     dest = Path(dest)
@@ -116,6 +131,8 @@ async def verify_backup(rsd, bundle_id, manifest):
 async def run(args):
     record = load_record(args.pairing_file)
     if args.command == 'install':
+        if getattr(args, 'mode', 'upgrade') not in ('upgrade', 'first-install'):
+            raise ValueError('Unknown installation mode')
         info = validate_app(args.app, args.bundle_id, args.team_id, record['UDID'])
         if args.check_only:
             return {'local_preflight_passed': True, 'signed_version': info['CFBundleShortVersionString'],
@@ -133,8 +150,13 @@ async def run(args):
                                  for k, v in apps.items()
                                  if args.bundle_id or 'livecontainer' in k.lower()]}
             old = apps.get(args.bundle_id)
-            if not old:
-                raise ValueError('Existing LC not found under --bundle-id; this command is for an in-place upgrade')
+            mode = getattr(args, 'mode', 'upgrade')
+            if args.command == 'install' and mode == 'first-install':
+                if old:
+                    raise ValueError('The app already exists; select upgrade mode to preserve its data')
+            elif not old:
+                raise ValueError('Existing LC not found under --bundle-id; select first-install only for a new app')
+            old = old or {}
             old_team = old.get('Entitlements', {}).get('com.apple.developer.team-identifier')
             if args.team_id and old_team and old_team != args.team_id:
                 raise ValueError('Existing installed LC belongs to a different Team')
@@ -144,19 +166,27 @@ async def run(args):
                     raise ValueError('Backup manifest belongs to a different Bundle ID')
                 return {'installed_version': old.get('CFBundleShortVersionString'),
                         **await verify_backup(rsd, args.bundle_id, manifest)}
-            manifest = await backup_config(rsd, args.bundle_id, args.backup_dir)
+            manifest = None
+            if mode == 'upgrade':
+                manifest = await backup_config(rsd, args.bundle_id, args.backup_dir)
 
             def progress(percent, *unused):
                 print(json.dumps({'install_progress': percent}), flush=True)
 
-            await proxy.install_from_local(Path(args.app).resolve(), cmd='Upgrade', handler=progress, developer=True)
-            new = (await proxy.get_apps(bundle_identifiers=[args.bundle_id]))[args.bundle_id]
+            await proxy.install_from_local(Path(args.app).resolve(),
+                                           cmd='Upgrade' if mode == 'upgrade' else 'Install',
+                                           handler=progress, developer=True)
+            new = (await proxy.get_apps(bundle_identifiers=[args.bundle_id])).get(args.bundle_id, {})
             if new.get('CFBundleShortVersionString') != info['CFBundleShortVersionString']:
                 raise ValueError('Installation returned but device version does not match the signed app')
-            return {'installed': True, 'old_version': old.get('CFBundleShortVersionString'),
-                    'new_version': new.get('CFBundleShortVersionString'),
-                    'data_container_path_unchanged': old.get('Container') == new.get('Container'),
-                    **await verify_backup(rsd, args.bundle_id, manifest)}
+            result = {'installed': True, 'installation_mode': mode,
+                      'bundle_id': args.bundle_id, 'team_id': args.team_id,
+                      'old_version': old.get('CFBundleShortVersionString'),
+                      'new_version': new.get('CFBundleShortVersionString')}
+            if manifest is not None:
+                result.update(data_container_path_unchanged=old.get('Container') == new.get('Container'),
+                              **await verify_backup(rsd, args.bundle_id, manifest))
+            return result
 
 
 def parser():
@@ -166,13 +196,14 @@ def parser():
         s = sub.add_parser(command)
         s.add_argument('--pairing-file', required=True)
         s.add_argument('--device-ip', required=True, help='iPad Wi-Fi address; never copy another device address')
-        s.add_argument('--port', type=int, default=49152, help='Remote Pairing port shown by SideStore')
+        s.add_argument('--port', type=int, default=0, help='0 discovers the device port; otherwise use its Remote Pairing port')
         s.add_argument('--bundle-id', required=command != 'inspect')
         s.add_argument('--team-id', required=command == 'install')
         s.add_argument('--receipt', help='Optional private JSON receipt path')
         if command != 'inspect':
             s.add_argument('--backup-dir', required=command != 'install')
         if command == 'install':
+            s.add_argument('--mode', choices=('upgrade', 'first-install'), default='upgrade')
             s.add_argument('--app', required=True)
             s.add_argument('--check-only', action='store_true', help='Validate local files without connecting or installing')
     return p
@@ -180,7 +211,7 @@ def parser():
 
 def main():
     args = parser().parse_args()
-    if args.command == 'install' and not args.check_only and not args.backup_dir:
+    if args.command == 'install' and args.mode == 'upgrade' and not args.check_only and not args.backup_dir:
         parser().error('install requires --backup-dir unless --check-only is used')
     logging.disable(logging.CRITICAL)
     try:
