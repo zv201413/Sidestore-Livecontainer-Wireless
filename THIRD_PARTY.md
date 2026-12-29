@@ -1,0 +1,19 @@
+# 第三方来源与许可证
+
+## isideload / isidecli
+
+来源：https://github.com/nab138/isideload
+
+基线：`29395333e5142c28032e1edeeaafa3913bf68350`，本机保留的基线归档用于生成修改补丁。源码副本在 `vendor/isideload/`，上游 MIT 许可证和 Copyright (c) 2026 nab138 原样保留。
+
+修改包括：命令行显式输出路径、按所选账号显式读取本机 iLoader keyring、按 EXPECTED_TEAM_ID 选择原团队、可覆盖的 Anisette 客户端字段、保留 iLoader 证书存储及 machine name、证书上限时停止。源码差异在 `patches/isideload-lc-public.patch`。
+
+原签名二进制及临时任务脚本没有作为发布软件上传；发布工具从本仓库源码在 GitHub Actions 重新构建。新软件版本为 `isidecli 0.2.0-lc.1`。
+
+## Python 运行依赖
+
+无线后端使用 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) 11.12.0（GPL-3.0），其用户态通道使用 pmd-pytcp / pmd-net-addr 等依赖，桌面界面使用 Python / Tcl / Tk。完整依赖由构建流程安装，PyInstaller 收集运行依赖；依赖的版权与许可证保留各自条款。
+
+本仓库自行编写的桌面和无线脚本按 GPL-3.0 发布，见 `COPYING`；根目录 `LICENSE` 保留签名工具上游的 MIT 许可。发布包内同时附带本说明、GPL-3.0 文本和依赖许可证清单。
+
+PyInstaller 按其许可证及打包例外用于生成桌面包。本项目不重新分发 LiveContainer IPA，也不提供 Apple 账号、证书或配对文件；IPA 从官方来源下载。

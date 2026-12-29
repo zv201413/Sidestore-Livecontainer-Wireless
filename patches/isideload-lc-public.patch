@@ -1,0 +1,145 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1888,7 +1888,7 @@
+ 
+ [[package]]
+ name = "isidecli"
+-version = "0.2.0"
++version = "0.2.0-lc.1"
+ dependencies = [
+  "clap",
+  "idevice",
+--- a/examples/cli/Cargo.toml
++++ b/examples/cli/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "isidecli"
+-version = "0.2.0"
++version = "0.2.0-lc.1"
+ edition = "2024"
+ description = "Sideload iOS apps and interact with developer APIs"
+ license = "MIT"
+--- a/examples/cli/src/sign.rs
++++ b/examples/cli/src/sign.rs
+@@ -2,6 +2,7 @@
+ 
+ use clap::Args;
+ use isideload::{dev::devices::DevicesApi, util::device::IdeviceInfo};
++use isideload::util::{keyring_storage::KeyringStorage, storage::SideloadingStorage};
+ use rootcause::{option_ext::OptionExt, prelude::*};
+ 
+ use crate::{
+@@ -12,6 +13,12 @@
+ 
+ #[derive(Debug, Args)]
+ pub(crate) struct SignArgs {
++    /// Read the specified Apple ID password from this computer's iLoader keyring.
++    #[arg(long, default_value_t = false)]
++    use_saved_iloader_account: bool,
++    /// Write the signed .app bundle to this path.
++    #[arg(long)]
++    output: PathBuf,
+     #[command(flatten)]
+     auth: OptionalAuthArgs,
+     /// .IPA file to sign    
+@@ -37,9 +44,15 @@
+ }
+ 
+ pub async fn run_sign_command(args: &SignArgs) -> Result<(), Report> {
++    let (email, password) = if args.use_saved_iloader_account {
++        let email = args.auth.email.clone().ok_or_report().context("Specify --email or APPLE_ID to select an iLoader account")?;
++        let password = KeyringStorage::new("iloader".to_string()).retrieve(&email)?.ok_or_report()?;
++        (Some(email), Some(password))
++    } else { (args.auth.email.clone(), args.auth.password.clone()) };
++    if args.output.exists() { bail!("Output already exists; choose a new --output path"); }
+     let mut sideloader = get_sideloader(
+-        args.auth.email.clone(),
+-        args.auth.password.clone(),
++        email,
++        password,
+         args.extensions_behavior.to_extensions_behavior(),
+         &args.auth.anisette_server,
+     )
+@@ -75,7 +88,7 @@
+         })
+         .transpose()?;
+ 
+-    sideloader
++    let (signed_path, _) = sideloader
+         .sign_app(
+             PathBuf::from(&args.ipa_path),
+             None,
+@@ -85,6 +98,10 @@
+         )
+         .await?;
+ 
++    if let Some(parent) = args.output.parent() { fs::create_dir_all(parent)?; }
++    fs::rename(&signed_path, &args.output).context("Cannot move signed .app; use an output path on the same filesystem as TMPDIR")?;
++    println!("Signed app: {}", args.output.display());
++
+     println!("App signed successfully");
+ 
+     Ok(())
+--- a/examples/cli/src/utils/account.rs
++++ b/examples/cli/src/utils/account.rs
+@@ -27,7 +27,7 @@
+ use tokio::sync::RwLock;
+ use tracing::warn;
+ 
+-pub(crate) static SERVICE_NAME: &str = "isidecli";
++pub(crate) static SERVICE_NAME: &str = "iloader";
+ pub(crate) static ADSID_KEY: &str = "adsid";
+ pub(crate) static TOKEN_KEY: &str = "token";
+ pub(crate) static APPLE_ID_KEY: &str = "apple_id";
+@@ -83,9 +83,8 @@
+         .set_storage(Box::new(KeyringStorage::new(SERVICE_NAME.to_string())))
+         .set_client_info_override(Some(AnisetteClientInfo {
+             client_info:
+-                "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
+-                    .to_string(),
+-            user_agent: "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0".to_string(),
++                std::env::var("ANISETTE_CLIENT_INFO").unwrap_or_else(|_| "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".to_string()),
++            user_agent: std::env::var("ANISETTE_USER_AGENT").unwrap_or_else(|_| "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0".to_string()),
+         }));
+     Ok(anisette_provider)
+ }
+@@ -192,22 +191,10 @@
+         }
+     };
+     let team_selection_prompt = |teams: &Vec<DeveloperTeam>| {
+-        println!("Please select a team:");
+-        for (index, team) in teams.iter().enumerate() {
+-            println!(
+-                "{}: {} ({})",
+-                index + 1,
+-                team.name.as_deref().unwrap_or("<Unnamed>"),
+-                team.team_id
+-            );
+-        }
+-        let mut input = String::new();
+-        std::io::stdin().read_line(&mut input).unwrap();
+-        let selection = input.trim().parse::<usize>().ok()?;
+-        if selection == 0 || selection > teams.len() {
+-            return None;
+-        }
+-        Some(teams[selection - 1].team_id.clone())
++        if let Ok(expected) = std::env::var("EXPECTED_TEAM_ID") {
++            return teams.iter().find(|t| t.team_id == expected).map(|t| t.team_id.clone());
++        }
++        if teams.len() == 1 { Some(teams[0].team_id.clone()) } else { None }
+     };
+ 
+     let cert_selection_prompt: MaxCertsCallbackBox =
+@@ -247,9 +234,9 @@
+ 
+     Ok(SideloaderBuilder::new(dev_session, apple_id.to_string())
+         .team_selection(TeamSelection::PromptOnce(team_selection_prompt))
+-        .max_certs_behavior(MaxCertsBehavior::Prompt(cert_selection_prompt))
++        .max_certs_behavior(MaxCertsBehavior::Error)
+         .extensions_behavior(ExtensionsBehaviorSelection::Fixed(extensions_behavior))
+-        .storage(Box::new(KeyringStorage::new("minimal".to_string())))
+-        .machine_name("isideload-minimal".to_string())
++        .storage(Box::new(KeyringStorage::new("iloader".to_string())))
++        .machine_name("iloader".to_string())
+         .build())
+ }

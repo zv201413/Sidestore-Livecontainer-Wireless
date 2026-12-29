@@ -1,0 +1,3 @@
+# Preserve upstream formatting and unified diff context verbatim.
+vendor/isideload/** -whitespace
+patches/*.patch -whitespace
