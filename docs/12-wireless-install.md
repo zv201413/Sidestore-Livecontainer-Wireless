@@ -29,7 +29,7 @@ Nightly 会滚动更新，下载后核对实际版本；2026-12-30 核对时官�
 ### 下载软件
 
 - [Windows、macOS（M 系列／Intel）、Linux 完整客户端下载](02-desktop.md#下载与打开)
-- [全平台预览版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0-preview.1)
+- [全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0)
 
 所有平台均可直接下载，无需登录 GitHub。按电脑系统选择对应软件包，解压并保留完整软件目录。
 

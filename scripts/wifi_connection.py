@@ -1,23 +1,82 @@
 """Open the same root-free Remote Pairing tunnel used in the successful install."""
 import asyncio
 import ipaddress
+import os
 import plistlib
+import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 
 def load_record(path):
     path = Path(path)
     if path.stat().st_size > 1024 * 1024:
         raise ValueError('Pairing file is too large; select your device pairing plist')
+    return parse_record(path.read_bytes())
+
+
+def parse_record(data, fmt=None):
     try:
-        record = plistlib.loads(path.read_bytes())
-    except (ValueError, plistlib.InvalidFileException) as exc:
+        record = plistlib.loads(data, fmt=fmt)
+    except (ValueError, plistlib.InvalidFileException, ExpatError) as exc:
         raise ValueError('Invalid pairing plist; export your device pairing file again') from exc
     required = ('UDID', 'identifier', 'private_key', 'public_key')
     if not isinstance(record, dict) or any(not record.get(k) for k in required):
         raise ValueError('Use your own SideStore Remote Pairing plist; Lockdown pairing is a different format')
     return record
+
+
+def import_record_xml(text, directory):
+    """Validate pasted XML and save a new private record without overwriting files."""
+    data = text.strip().lstrip('\ufeff').strip().encode('utf-8')
+    if not data:
+        raise ValueError('请先粘贴 Remote Pairing XML 内容。')
+    if len(data) > 1024 * 1024:
+        raise ValueError('XML 内容过大，请粘贴不超过 1 MB 的配对记录。')
+    try:
+        record = parse_record(data, fmt=plistlib.FMT_XML)
+    except ValueError as exc:
+        raise ValueError('请粘贴完整有效的 Remote Pairing XML，需包含 UDID、identifier、private_key 和 public_key。') from exc
+    xml = plistlib.dumps(record, fmt=plistlib.FMT_XML, sort_keys=False)
+    directory = Path(directory)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    destination = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=directory, prefix='RemotePairing-',
+                                         suffix='.xml', delete=False) as output:
+            destination = Path(output.name)
+            output.write(xml)
+    except BaseException:
+        if destination is not None:
+            destination.unlink(missing_ok=True)
+        raise
+    return destination
+
+
+def record_xml(path):
+    """Serialize the complete Remote Pairing record without changing its data types."""
+    return plistlib.dumps(load_record(path), fmt=plistlib.FMT_XML, sort_keys=False)
+
+
+def export_record_xml(source, destination):
+    """Save a private XML copy atomically, preserving the original pairing file."""
+    source, destination = Path(source), Path(destination)
+    data = record_xml(source)
+    if source.resolve() == destination.resolve() or (
+            destination.exists() and source.samefile(destination)):
+        raise ValueError('请选择不同的保存路径，原配对文件会保留。')
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, prefix='.pairing-',
+                                         suffix='.tmp', delete=False) as output:
+            temporary = Path(output.name)
+            output.write(data)
+        os.replace(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return destination
 
 
 def matching_ports(answers, device_ip):

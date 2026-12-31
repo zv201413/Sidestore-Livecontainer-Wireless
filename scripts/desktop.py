@@ -126,15 +126,28 @@ def upgrade_identity(apps, bundle_id=None, team_id=None):
 
 
 class App:
-    def __init__(self, root):
+    def __init__(self, root, settings_path=None):
         import tkinter as tk
-        from tkinter import ttk
+        from tkinter import font, ttk
         self.tk, self.ttk, self.root = tk, ttk, root
         self.messages = queue.Queue()
         self.process = None
+        self.connection_target = None
+        self.pairing_dialog = None
+        self.settings_path = Path(settings_path) if settings_path else Path.home() / 'LCWireless' / 'ui-settings.json'
+        try:
+            settings = json.loads(self.settings_path.read_text(encoding='utf-8'))
+            night_mode = isinstance(settings, dict) and settings.get('night_mode') is True
+        except (OSError, ValueError):
+            night_mode = False
+        self.night_mode = tk.BooleanVar(value=night_mode)
+        self.style = ttk.Style(root)
+        self.style.theme_use('clam')
+        self.action_font = font.nametofont('TkDefaultFont', root=root).copy()
+        self.action_font.configure(weight='bold')
         root.title('LC Wireless · 无线安装助手')
         root.geometry('850x820')
-        root.minsize(750, 680)
+        root.minsize(750, 780)
         self.values = {key: tk.StringVar(value=value) for key, value in {
             'ipa': '', 'pairing_file': '', 'device_ip': '', 'port': '0', 'mode': 'upgrade',
             'bundle_id': '', 'team_id': '', 'email': '', 'password': '',
@@ -142,7 +155,12 @@ class App:
         }.items()}
         body = ttk.Frame(root, padding=20)
         body.pack(fill='both', expand=True)
-        ttk.Label(body, text='LC Wireless', font=('', 23, 'bold')).pack(anchor='w')
+        heading = ttk.Frame(body)
+        heading.pack(fill='x')
+        ttk.Label(heading, text='LC Wireless', font=('', 23, 'bold')).pack(side='left')
+        self.night_button = ttk.Checkbutton(heading, text='夜间模式', variable=self.night_mode,
+                                           command=self.toggle_night_mode)
+        self.night_button.pack(side='right')
         ttk.Label(body, text='自动检查 → 电脑签名 → 无线安装 → 核验结果', font=('', 12)).pack(anchor='w', pady=(4, 12))
         ttk.Label(body, text='选择 IPA 和本设备配对文件，填写设备地址及账号；软件自动检查、签名和无线安装。').pack(anchor='w')
         modes = ttk.Frame(body)
@@ -172,6 +190,181 @@ class App:
         self.advanced_anchor = ttk.Label(body, text='更新请用原签名账号。首次安装也需本设备的有效 Remote Pairing。')
         self.advanced_anchor.pack(anchor='w', pady=(8, 0))
         self.add_controls(body)
+        self.apply_theme()
+        for key in ('pairing_file', 'device_ip', 'port'):
+            self.values[key].trace_add('write', self.connection_changed)
+
+    def apply_theme(self):
+        dark = self.night_mode.get()
+        bg, fg = ('#20242b', '#edf0f5') if dark else ('#f2f3f5', '#20242b')
+        field = '#15191f' if dark else '#ffffff'
+        button = '#303741' if dark else '#e4e8ed'
+        active = '#414e60' if dark else '#d3ddeb'
+        border = '#586372' if dark else '#aab3bf'
+        disabled = '#9da7b5' if dark else '#687382'
+        self.root.configure(background=bg)
+        self.style.configure('.', background=bg, foreground=fg, fieldbackground=field,
+                             bordercolor=border, lightcolor=border, darkcolor=border,
+                             selectbackground='#315e9e', selectforeground='#ffffff')
+        self.style.configure('TButton', background=button, padding=(7, 4))
+        self.style.map('TButton', background=[('disabled', bg), ('pressed', active), ('active', active)],
+                       foreground=[('disabled', disabled)])
+        self.style.configure('TMenubutton', background=button, padding=(7, 4), arrowcolor=fg)
+        self.style.map('TMenubutton', background=[('disabled', bg), ('pressed', active), ('active', active)],
+                       foreground=[('disabled', disabled)], arrowcolor=[('disabled', disabled)])
+        accent = '#2563eb' if dark else '#1d4ed8'
+        self.style.configure('Install.TButton', background=accent, foreground='#ffffff',
+                             font=self.action_font, padding=(14, 7), bordercolor=accent,
+                             lightcolor=accent, darkcolor=accent, focuscolor='#ffffff')
+        self.style.map('Install.TButton',
+                       background=[('disabled', button), ('pressed', '#1e3a8a'), ('active', '#1e40af')],
+                       foreground=[('disabled', disabled), ('!disabled', '#ffffff')],
+                       bordercolor=[('disabled', border), ('!disabled', accent)],
+                       lightcolor=[('disabled', border), ('!disabled', accent)],
+                       darkcolor=[('disabled', border), ('!disabled', accent)])
+        self.style.configure('TEntry', insertcolor=fg, padding=2)
+        self.style.map('TEntry', fieldbackground=[('disabled', button), ('readonly', button)],
+                       foreground=[('disabled', disabled)])
+        for name in ('TCheckbutton', 'TRadiobutton'):
+            self.style.configure(name, indicatorbackground=field, indicatorforeground=fg)
+            self.style.map(name, background=[('active', bg)], foreground=[('disabled', disabled)],
+                           indicatorbackground=[('disabled', button), ('active', active)])
+        self.log.configure(background=field, foreground=fg, insertbackground=fg,
+                           selectbackground='#315e9e', selectforeground='#ffffff',
+                           highlightbackground=border, highlightcolor=border, relief='flat',
+                           highlightthickness=1)
+        self.connection_light.configure(background=bg)
+        self.pairing_menu.configure(background=button, foreground=fg, activebackground=active,
+                                    activeforeground=fg, disabledforeground=disabled, selectcolor=fg)
+        if self.pairing_dialog is not None and self.pairing_dialog.winfo_exists():
+            self.pairing_dialog.configure(background=bg)
+            self.pairing_editor.configure(background=field, foreground=fg, insertbackground=fg,
+                                          selectbackground='#315e9e', selectforeground='#ffffff',
+                                          highlightbackground=border, highlightcolor=border)
+
+    def toggle_night_mode(self):
+        self.apply_theme()
+        try:
+            self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+            self.settings_path.write_text(json.dumps({'night_mode': self.night_mode.get()}), encoding='utf-8')
+        except OSError:
+            self.append('夜间模式已切换，但无法保存偏好；下次启动将使用默认模式。')
+
+    def pairing_source(self):
+        source = self.values['pairing_file'].get().strip()
+        if not source:
+            raise ValueError('请先选择本设备的 Remote Pairing 文件。')
+        return Path(source)
+
+    def export_pairing_xml(self):
+        from tkinter import filedialog, messagebox
+        from wifi_connection import export_record_xml, record_xml
+        try:
+            source = self.pairing_source()
+            record_xml(source)
+            destination = filedialog.asksaveasfilename(
+                parent=self.root, title='导出 Remote Pairing XML',
+                initialfile=source.stem + '.xml', defaultextension='.xml',
+                filetypes=[('XML 配对文件', '*.xml'), ('XML plist', '*.plist'), ('所有文件', '*.*')])
+            if not destination:
+                return
+            output = export_record_xml(source, destination)
+        except (OSError, ValueError, TypeError) as exc:
+            messagebox.showerror('无法导出 XML', str(exc), parent=self.root)
+            return
+        self.values['pairing_file'].set(str(output))
+        self.append('已导出并选用 XML 配对文件：' + str(output))
+
+    def copy_pairing_xml(self):
+        from tkinter import messagebox
+        from wifi_connection import record_xml
+        try:
+            xml = record_xml(self.pairing_source()).decode('utf-8')
+            self.root.clipboard_clear()
+            self.root.clipboard_append(xml)
+        except (OSError, ValueError, TypeError, self.tk.TclError) as exc:
+            messagebox.showerror('无法复制 XML', str(exc), parent=self.root)
+            return
+        self.append('已复制 XML，可粘贴保存为 .xml 或 .plist 配对文件。')
+
+    def paste_pairing_xml(self):
+        tk, ttk = self.tk, self.ttk
+        if self.pairing_dialog is not None and self.pairing_dialog.winfo_exists():
+            self.pairing_dialog.lift()
+            self.pairing_editor.focus_set()
+            return
+        dialog = self.pairing_dialog = tk.Toplevel(self.root)
+        dialog.title('粘贴 Remote Pairing XML')
+        dialog.geometry('720x480')
+        dialog.minsize(560, 360)
+        dialog.transient(self.root)
+        body = ttk.Frame(dialog, padding=16)
+        body.pack(fill='both', expand=True)
+        ttk.Label(body, text='粘贴本设备的完整 Remote Pairing XML，点击“保存并使用”即可。').pack(anchor='w')
+        ttk.Label(body, text='软件会验证内容、自动保存到本机并选用，无需手动新建文件。').pack(anchor='w', pady=(4, 12))
+        self.pairing_error = tk.StringVar()
+        controls = ttk.Frame(body)
+        controls.pack(side='bottom', fill='x', pady=(12, 0))
+        self.pairing_clipboard_button = ttk.Button(controls, text='从剪贴板粘贴', command=self.fill_pairing_from_clipboard)
+        self.pairing_clipboard_button.pack(side='left')
+        self.pairing_save_button = ttk.Button(controls, text='保存并使用', style='Install.TButton',
+                                              command=self.save_pasted_pairing)
+        self.pairing_save_button.pack(side='right')
+        ttk.Button(controls, text='取消', command=dialog.destroy).pack(side='right', padx=8)
+        ttk.Label(body, textvariable=self.pairing_error, wraplength=660).pack(side='bottom', fill='x', pady=(8, 0))
+        editor = ttk.Frame(body)
+        editor.pack(fill='both', expand=True)
+        scrollbar = ttk.Scrollbar(editor)
+        scrollbar.pack(side='right', fill='y')
+        self.pairing_editor = tk.Text(editor, wrap='word', undo=True, relief='flat',
+                                      highlightthickness=1, yscrollcommand=scrollbar.set)
+        self.pairing_editor.pack(fill='both', expand=True)
+        scrollbar.configure(command=self.pairing_editor.yview)
+        self.apply_theme()
+        try:
+            clipboard = self.root.clipboard_get()
+        except tk.TclError:
+            clipboard = ''
+        if clipboard.lstrip('\ufeff \t\r\n').startswith('<'):
+            self.pairing_editor.insert('1.0', clipboard)
+        dialog.bind('<Escape>', lambda _: dialog.destroy())
+        dialog.grab_set()
+        self.pairing_editor.focus_set()
+
+    def fill_pairing_from_clipboard(self):
+        try:
+            text = self.root.clipboard_get()
+        except self.tk.TclError:
+            self.pairing_error.set('剪贴板中没有文本，请在输入框中粘贴完整 XML。')
+            return
+        self.pairing_editor.delete('1.0', 'end')
+        self.pairing_editor.insert('1.0', text)
+        self.pairing_error.set('')
+        self.pairing_editor.focus_set()
+
+    def save_pasted_pairing(self):
+        from wifi_connection import import_record_xml
+        try:
+            directory = self.values['work_dir'].get().strip()
+            if not directory:
+                raise ValueError('请在高级选项中填写“备份与结果目录”。')
+            output = import_record_xml(self.pairing_editor.get('1.0', 'end-1c'), Path(directory) / 'pairing')
+        except (OSError, ValueError, TypeError) as exc:
+            self.pairing_error.set(str(exc))
+            return
+        self.values['pairing_file'].set(str(output))
+        self.append('已保存并选用粘贴的 XML 配对文件：' + str(output))
+        self.pairing_dialog.destroy()
+
+    def current_connection_target(self):
+        return tuple(self.values[key].get().strip() for key in ('pairing_file', 'device_ip', 'port'))
+
+    def set_connection(self, connected, text=None):
+        self.connection_light.itemconfigure(self.connection_dot, fill='#22c55e' if connected else '#ef4444')
+        self.connection_status.set(text or ('连接正常' if connected else '未连接'))
+
+    def connection_changed(self, *_):
+        self.set_connection(False, '待检查')
 
     def add_rows(self, form, rows):
         ttk = self.ttk
@@ -179,7 +372,17 @@ class App:
             ttk.Label(form, text=label).grid(row=index, column=0, sticky='w', padx=(0, 12), pady=4)
             ttk.Entry(form, textvariable=self.values[key], show='•' if key == 'password' else '').grid(row=index, column=1, sticky='ew', pady=4)
             if browse:
-                ttk.Button(form, text='选择…', command=lambda k=key, b=browse: self.browse(k, b)).grid(row=index, column=2, padx=(8, 0))
+                if key == 'pairing_file':
+                    self.pairing_menu = self.tk.Menu(self.root, tearoff=False)
+                    self.pairing_menu.add_command(label='选择配对文件…', command=lambda: self.browse('pairing_file', 'file'))
+                    self.pairing_menu.add_command(label='粘贴 XML…', command=self.paste_pairing_xml)
+                    self.pairing_menu.add_separator()
+                    self.pairing_menu.add_command(label='导出 XML…', command=self.export_pairing_xml)
+                    self.pairing_menu.add_command(label='复制 XML', command=self.copy_pairing_xml)
+                    self.pairing_button = ttk.Menubutton(form, text='选择 / 管理', menu=self.pairing_menu)
+                    self.pairing_button.grid(row=index, column=2, padx=(8, 0))
+                else:
+                    ttk.Button(form, text='选择…', command=lambda k=key, b=browse: self.browse(k, b)).grid(row=index, column=2, padx=(8, 0))
 
     def mode_changed(self):
         self.values['bundle_id'].set('')
@@ -198,20 +401,30 @@ class App:
         buttons.pack(fill='x', pady=12)
         self.inspect_button = ttk.Button(buttons, text='检查无线连接 / 读取原应用', command=lambda: self.start('inspect'))
         self.inspect_button.pack(side='left')
-        self.install_button = ttk.Button(buttons, text='签名并无线安装', command=lambda: self.start('install'))
+        connection = ttk.Frame(buttons)
+        connection.pack(side='left', padx=(8, 0))
+        self.connection_light = tk.Canvas(connection, width=16, height=16, highlightthickness=0)
+        self.connection_light.pack(side='left')
+        self.connection_dot = self.connection_light.create_oval(3, 3, 13, 13, fill='#ef4444', outline='')
+        self.connection_status = tk.StringVar(value='未检查')
+        ttk.Label(connection, textvariable=self.connection_status).pack(side='left', padx=(4, 0))
+        self.install_button = ttk.Button(buttons, text='签名并无线安装', style='Install.TButton',
+                                        command=lambda: self.start('install'))
         self.install_button.pack(side='left', padx=10)
         ttk.Button(buttons, text='取消任务', command=self.cancel).pack(side='right')
         self.status = tk.StringVar(value='选择文件和安装模式，填写设备地址与账号，再点击签名并无线安装。')
         ttk.Label(body, textvariable=self.status, wraplength=780).pack(anchor='w', pady=(0, 8))
-        self.log = tk.Text(body, height=10, wrap='word', state='disabled')
-        self.log.pack(fill='both', expand=True)
-        otp = ttk.Frame(body)
+        footer = ttk.Frame(body)
+        footer.pack(side='bottom', fill='x')
+        otp = ttk.Frame(footer)
         otp.pack(fill='x', pady=(12, 0))
         ttk.Label(otp, text='双重验证码 / 认证指令').pack(side='left')
         self.otp = tk.StringVar()
         ttk.Entry(otp, textvariable=self.otp, width=24).pack(side='left', padx=10)
         ttk.Button(otp, text='发送', command=self.send_otp).pack(side='left')
-        ttk.Label(body, text='安装中取消可能留下已执行的设备变更；再次操作前先检查版本。').pack(anchor='w', pady=(8, 0))
+        ttk.Label(footer, text='安装中取消可能留下已执行的设备变更；再次操作前先检查版本。').pack(anchor='w', pady=(8, 0))
+        self.log = tk.Text(body, height=6, wrap='word', state='disabled')
+        self.log.pack(fill='both', expand=True)
         root.after(100, self.poll)
         root.protocol('WM_DELETE_WINDOW', self.close)
 
@@ -251,6 +464,8 @@ class App:
                                         stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', **kwargs)
         self.process.stdin.write(json.dumps(config) + '\n')
         self.process.stdin.flush()
+        self.connection_target = self.current_connection_target()
+        self.set_connection(False, '检查中')
         self.values['password'].set('')
         self.inspect_button.configure(state='disabled')
         self.install_button.configure(state='disabled')
@@ -274,6 +489,7 @@ class App:
                     for button in self.mode_buttons:
                         button.configure(state='normal')
                     if value:
+                        self.set_connection(False, '任务失败')
                         self.status.set('任务未完成，请查看日志；如已开始安装，先检查设备版本。')
                     elif '已完成' not in self.status.get():
                         self.status.set('无线检查完成，请核对原应用和签名 Team。')
@@ -287,6 +503,10 @@ class App:
                     self.status.set(event['text'])
                     self.append(event['text'])
                 elif event.get('event') == 'inspection':
+                    if self.connection_target == self.current_connection_target():
+                        self.set_connection(True)
+                    else:
+                        self.set_connection(False, '信息已更改')
                     apps = event['apps']
                     if len(apps) == 1 and self.values['mode'].get() == 'upgrade':
                         self.values['bundle_id'].set(apps[0]['bundle_id'])
@@ -323,6 +543,7 @@ class App:
 
     def cancel(self):
         if self.process and self.process.poll() is None:
+            self.set_connection(False, '已取消')
             if os.name == 'nt':
                 subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'], capture_output=True)
             else:
@@ -344,7 +565,22 @@ if __name__ == '__main__':
     else:
         import tkinter as tk
         root = tk.Tk()
-        App(root)
+        app = App(root)
         if os.environ.get('LC_WIRELESS_SMOKE') == '1':
+            import plistlib
+            import tempfile
+            from wifi_connection import load_record
+            with tempfile.TemporaryDirectory() as directory:
+                app.night_mode.set(True)
+                app.apply_theme()
+                app.values['work_dir'].set(directory)
+                app.pairing_menu.invoke('粘贴 XML…')
+                fixture = {'UDID': 'SMOKE-DEVICE', 'identifier': 'smoke-host',
+                           'private_key': b'smoke-private', 'public_key': b'smoke-public'}
+                app.pairing_editor.delete('1.0', 'end')
+                app.pairing_editor.insert('1.0', plistlib.dumps(fixture).decode('utf-8'))
+                app.pairing_save_button.invoke()
+                assert load_record(app.values['pairing_file'].get()) == fixture
+                assert not app.pairing_dialog.winfo_exists()
             root.after(400, root.destroy)
         root.mainloop()

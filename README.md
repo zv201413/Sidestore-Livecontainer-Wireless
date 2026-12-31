@@ -11,6 +11,8 @@
 
 **LC Wireless 电脑助手**把设备检查、电脑签名、无线连接、安装和结果核验放在一个窗口，支持已有配对文件后的首次安装与覆盖更新。
 
+支持夜间模式、无线连接信号灯，以及 Remote Pairing XML 的粘贴导入、导出与复制。配对操作统一放在文件右侧的“选择 / 管理”菜单，安装入口使用醒目的蓝色按钮，操作见[软件说明](docs/02-desktop.md)。
+
 - [无线安装指南：电脑助手与官方设备端两条路线](docs/12-wireless-install.md)
 - [软件打开与操作说明](docs/02-desktop.md)
 - [配对文件准备](docs/01-prepare.md) · [常见错误](docs/04-troubleshooting.md)
@@ -23,12 +25,12 @@
 
 | 电脑系统 | 完整客户端 |
 | --- | --- |
-| Windows x86_64 | [下载 ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-windows-x86_64.zip) |
-| macOS Apple Silicon（M 系列） | [下载 ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-macos-arm64.zip) |
-| macOS Intel | [下载 ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-macos-x86_64.zip) |
-| Linux x86_64 | [下载 ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-linux-x86_64.zip) |
+| Windows x86_64 | [下载 ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-windows-x86_64.zip) |
+| macOS Apple Silicon（M 系列） | [下载 ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-arm64.zip) |
+| macOS Intel | [下载 ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-x86_64.zip) |
+| Linux x86_64 | [下载 ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-linux-x86_64.zip) |
 
-[全平台预览版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0-preview.1)。预览版通过各平台构建和启动检查，真实设备无线安装仍需验证。
+[全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0)。正式版通过各平台构建和启动检查，真实设备无线安装仍需验证。
 
 ## 入口二：LiveContainer 的三种安装方案
 

@@ -4,22 +4,22 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 ## 下载与打开
 
-从 [全平台预览版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0-preview.1) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
+从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
 
 | 系统 | 软件包 | 打开方式 |
 | --- | --- | --- |
-| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |
-| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
-| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-macos-arm64.zip) | 解压后打开 LCWireless.app |
-| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-macos-x86_64.zip) | 同上，使用 Intel 包 |
+| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |
+| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
+| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-arm64.zip) | 解压后打开 LCWireless.app |
+| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-x86_64.zip) | 同上，使用 Intel 包 |
 
 保留完整文件夹或 .app。运行依赖、后台程序和签名工具已包含，无需自己编译 Rust 或配置 Python。macOS 包未经 Developer ID 公证；按系统「隐私与安全性」提供的针对本应用的打开操作处理。
 
 四个平台统一使用 ZIP。Windows 右键「全部解压缩」，macOS 双击解压，Linux 右键「提取到此处」。Linux 若提示没有执行权限，可在文件属性中允许作为程序执行，或在解压目录的上一级运行 `chmod +x LCWireless/LCWireless`，再运行 `./LCWireless/LCWireless`。
 
-预览版通过各平台的源码测试、编译、打包和启动检查；真实设备上的签名、首次安装与覆盖更新仍需验证。
+正式版通过各平台的源码测试、编译、打包和启动检查；真实设备上的签名、首次安装与覆盖更新仍需验证。
 
-本版本：[v0.2.0-preview.1 源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/v0.2.0-preview.1) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/runs/52926305010)。
+本版本：[v0.2.0 源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/v0.2.0) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)。
 
 Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。macOS 使用 `shasum -a 256`，Windows PowerShell 使用 `Get-FileHash -Algorithm SHA256`，与对应清单比较。
 
@@ -41,6 +41,24 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 5. 出现双重验证时，在窗口下方输入验证码，点击 **发送**。需要其他认证指令时，按日志输入。
 
 「检查无线连接 / 读取原应用」按钮用于单独检查，并非安装前必须再点一次。首次安装若发现已有 LC 会停止；覆盖更新若没有原应用、签名身份不匹配，或存在多份 LC 无法确定目标，也会停止。
+
+### 夜间模式与连接信号灯
+
+窗口右上角的 **夜间模式** 可随时切换，输入框、按钮与日志区一起调整。软件会记住上次选择，仅保存界面偏好。
+
+**签名并无线安装** 使用蓝色主按钮、白色粗体文字，方便在两种主题下找到安装入口。
+
+**检查无线连接 / 读取原应用** 旁的信号灯在成功读取设备后显示绿色；尚未检查、检查中、任务失败或取消时显示红色，并附有状态文字。修改设备地址、配对文件或端口后，需要重新检查。绿灯表示本次连接检查成功，不代表签名、安装或设备端续签已经完成。
+
+### 粘贴、导出或复制 XML 配对文件
+
+**Remote Pairing 文件**右侧的 **选择 / 管理 ▾** 菜单集中提供 **选择配对文件…**、**粘贴 XML…**、**导出 XML…** 和 **复制 XML**。
+
+已有 XML 文本时，在菜单中点击 **粘贴 XML…**，直接粘贴完整内容，或点击 **从剪贴板粘贴**，再点 **保存并使用**。剪贴板已有 XML 时，弹窗会自动填入。软件会验证配对字段，自动保存到“备份与结果目录”下的 `pairing/`，并选用新文件，无需自己新建文件。格式无效时会在弹窗提示，原配对文件选择保持不变；取消不会保存。粘贴弹窗同样支持夜间模式。
+
+选择有效的 **Remote Pairing 文件** 后，在菜单中点击 **导出 XML…** 保存为 `.xml` 或 `.plist`，保存成功后软件自动选用新文件；原文件保留。也可点击 **复制 XML**，将完整内容粘贴到文本编辑器并保存为 UTF-8 文件。无需连接设备或填写 Apple 账号。
+
+XML 是同一配对记录的文本 plist，保留全部字段和密钥数据，支持从二进制 plist 导出，也支持已有 XML plist。导出的文件可替代原文件用于本助手；其他应用需支持 Remote Pairing XML plist。它不能生成或替代传统 Classic／Lockdown 记录。XML 与原配对文件一样包含配对密钥，请保存在自己的设备上。
 
 ## 高级选项
 
