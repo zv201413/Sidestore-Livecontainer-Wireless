@@ -1,4 +1,4 @@
-LC Wireless v0.2.0 正式版更新桌面界面与配对文件操作，提供四个平台的完整 ZIP 客户端，内置签名工具。
+LC Wireless v1.0.0 正式版更新桌面界面与配对文件操作，提供四个平台的完整 ZIP 客户端，内置签名工具。
 
 ### 本次更新
 
@@ -12,10 +12,10 @@ LC Wireless v0.2.0 正式版更新桌面界面与配对文件操作，提供四�
 
 | 平台 | 完整客户端（内置签名工具） | 校验清单 |
 | --- | --- | --- |
-| Windows x86_64 | [LCWireless-windows-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-windows-x86_64.zip) | [SHA256SUMS-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/SHA256SUMS-windows-x86_64.txt) |
-| macOS Apple Silicon（M 系列） | [LCWireless-macos-arm64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-arm64.zip) | [SHA256SUMS-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/SHA256SUMS-macos-arm64.txt) |
-| macOS Intel | [LCWireless-macos-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-x86_64.zip) | [SHA256SUMS-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/SHA256SUMS-macos-x86_64.txt) |
-| Linux x86_64 | [LCWireless-linux-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-linux-x86_64.zip) | [SHA256SUMS-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/SHA256SUMS-linux-x86_64.txt) |
+| Windows x86_64 | [LCWireless-windows-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-windows-x86_64.zip) | [SHA256SUMS-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/SHA256SUMS-windows-x86_64.txt) |
+| macOS Apple Silicon（M 系列） | [LCWireless-macos-arm64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-macos-arm64.zip) | [SHA256SUMS-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/SHA256SUMS-macos-arm64.txt) |
+| macOS Intel | [LCWireless-macos-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-macos-x86_64.zip) | [SHA256SUMS-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/SHA256SUMS-macos-x86_64.txt) |
+| Linux x86_64 | [LCWireless-linux-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-linux-x86_64.zip) | [SHA256SUMS-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/SHA256SUMS-linux-x86_64.txt) |
 
 ---
 

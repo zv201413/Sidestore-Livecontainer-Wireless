@@ -4,14 +4,14 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 ## 下载与打开
 
-从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
+从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.0.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
 
 | 系统 | 软件包 | 打开方式 |
 | --- | --- | --- |
-| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |
-| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
-| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-arm64.zip) | 解压后打开 LCWireless.app |
-| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0/LCWireless-macos-x86_64.zip) | 同上，使用 Intel 包 |
+| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |
+| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
+| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-macos-arm64.zip) | 解压后打开 LCWireless.app |
+| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.0.0/LCWireless-macos-x86_64.zip) | 同上，使用 Intel 包 |
 
 保留完整文件夹或 .app。运行依赖、后台程序和签名工具已包含，无需自己编译 Rust 或配置 Python。macOS 包未经 Developer ID 公证；按系统「隐私与安全性」提供的针对本应用的打开操作处理。
 
@@ -19,7 +19,7 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 正式版通过各平台的源码测试、编译、打包和启动检查；真实设备上的签名、首次安装与覆盖更新仍需验证。
 
-本版本：[v0.2.0 源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/v0.2.0) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)。
+本版本：[v1.0.0 源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/v1.0.0) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)。
 
 Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。macOS 使用 `shasum -a 256`，Windows PowerShell 使用 `Get-FileHash -Algorithm SHA256`，与对应清单比较。
 
