@@ -1,6 +1,10 @@
 name: Publish artifacts from run to Release
 
 on:
+  workflow_run:
+    workflows: ['Build desktop downloads']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       run_id:
@@ -33,20 +37,49 @@ permissions:
   actions: read
   contents: write
 
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
 jobs:
   publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Download, verify, and upload release assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.run_id }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          PLATFORMS: ${{ inputs.platforms }}
-          CREATE_IF_MISSING: ${{ inputs.create_if_missing }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          INPUT_CREATE_IF_MISSING: ${{ inputs.create_if_missing }}
         run: |
           set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$WORKFLOW_RUN_ID"
+            RELEASE_TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+            if [[ -z "$RELEASE_TAG" ]]; then
+              echo "ERROR: Could not determine latest release tag for $GITHUB_REPOSITORY" >&2
+              exit 1
+            fi
+            PLATFORMS="available"
+            CREATE_IF_MISSING="false"
+            echo "Auto-triggered by workflow_run: run_id=$RUN_ID, release_tag=$RELEASE_TAG, platforms=$PLATFORMS"
+          else
+            RUN_ID="$INPUT_RUN_ID"
+            RELEASE_TAG="$INPUT_RELEASE_TAG"
+            PLATFORMS="$INPUT_PLATFORMS"
+            CREATE_IF_MISSING="$INPUT_CREATE_IF_MISSING"
+          fi
 
           if [[ ! "$RUN_ID" =~ ^[0-9]+$ ]]; then
             echo "ERROR: Invalid run_id: $RUN_ID (expected digits only)" >&2
@@ -118,7 +151,7 @@ jobs:
             mv "$sha_path" "release-assets/SHA256SUMS-$p.txt"
           done
 
-          if [[ "$PLATFORMS" == "all" ]]; then
+          if [[ "$PLATFORMS" == "all" || ${#selected_platforms[@]} -eq 4 ]]; then
             echo "=== Validating full four-platform release set ==="
             python3 scripts/validate_release.py release-assets
           fi
@@ -149,6 +182,7 @@ jobs:
           {
             echo "### Published artifacts to \`$RELEASE_TAG\` ($action)"
             echo ""
+            echo "- Trigger: \`$EVENT_NAME\`"
             echo "- Source run: \`$RUN_ID\`"
             echo "- Platforms uploaded: \`${selected_platforms[*]}\`"
             echo ""

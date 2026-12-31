@@ -2,8 +2,6 @@
 
 LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个窗口。支持覆盖更新，也支持设备已有 Remote Pairing、但尚无目标应用时的首次无线安装。
 
-源码已新增下述 IPA 预设选择与路径／链接输入功能；v1.0.0 下载包尚未包含此修改。
-
 ## 下载与打开
 
 从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.0.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
