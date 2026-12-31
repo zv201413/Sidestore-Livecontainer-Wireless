@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+from ipa_sources import IPA_PRESETS, app_family, ipa_info, prepare_ipa, source_family
 
 
 def resources():
@@ -49,9 +50,17 @@ def worker():
     mode = config.get('mode', 'upgrade')
     if mode not in ('upgrade', 'first-install'):
         raise ValueError('Select upgrade or first-install mode')
+    family = config.get('app_family', 'livecontainer')
+    if config['action'] != 'inspect':
+        run_dir = Path(config['work_dir']) / (time.strftime('%Y%m%d-%H%M%S') + '-' + str(os.getpid()))
+        run_dir.mkdir(mode=0o700, parents=True)
+        config['ipa'] = str(prepare_ipa(config['ipa'], run_dir, lambda text: emit('stage', text=text)))
+        family = app_family(ipa_info(config['ipa']))
+        if config.get('app_family') and config['app_family'] != family:
+            config['bundle_id'], config['team_id'] = '', ''
     common = dict(pairing_file=config['pairing_file'], device_ip=config['device_ip'],
                   port=int(config.get('port') or 0), bundle_id=config.get('bundle_id') or None,
-                  team_id=config.get('team_id') or None, receipt=None)
+                  team_id=config.get('team_id') or None, receipt=None, app_family=family)
     emit('stage', text='检查无线连接，自动查找配对端口并读取设备上的应用…')
     inspection = asyncio.run(wireless.run(argparse.Namespace(command='inspect', **common)))
     emit('inspection', **inspection)
@@ -63,13 +72,11 @@ def worker():
         common.update(bundle_id=config['bundle_id'], team_id=config['team_id'])
         emit('identity', bundle_id=config['bundle_id'], team_id=config['team_id'])
     elif inspection['apps']:
-        raise ValueError('LC already exists on this device; select upgrade mode')
+        raise ValueError('The selected app already exists on this device; select upgrade mode')
     tool = signer_path()
     if not tool.is_file():
         raise ValueError('Missing compiled signer. Download the full desktop package from GitHub Actions.')
-    run_dir = Path(config['work_dir']) / (time.strftime('%Y%m%d-%H%M%S') + '-' + str(os.getpid()))
-    run_dir.mkdir(mode=0o700, parents=True)
-    app = run_dir / 'LiveContainer.app'
+    app = run_dir / ('LiveContainer.app' if family == 'livecontainer' else 'SideStore.app' if family == 'sidestore' else 'Application.app')
     env = os.environ.copy()
     env['APPLE_ID'] = config['email']
     env['APPLE_PASSWORD'] = config.pop('password')
@@ -113,9 +120,9 @@ def upgrade_identity(apps, bundle_id=None, team_id=None):
     """Pick an existing app only when the target and signing team are unambiguous."""
     candidates = [app for app in apps if not bundle_id or app['bundle_id'] == bundle_id]
     if not candidates:
-        raise ValueError('No existing LC found; select first-install only if the device has no LC')
+        raise ValueError('No existing target app found; select first-install only for a new app')
     if len(candidates) != 1:
-        raise ValueError('Multiple LC apps found; select the original Bundle ID in advanced options')
+        raise ValueError('Multiple target apps found; select the original Bundle ID in advanced options')
     app = candidates[0]
     old_team = app.get('team_id')
     if old_team and team_id and old_team != team_id:
@@ -146,13 +153,15 @@ class App:
         self.action_font = font.nametofont('TkDefaultFont', root=root).copy()
         self.action_font.configure(weight='bold')
         root.title('LC Wireless · 无线安装助手')
-        root.geometry('850x820')
-        root.minsize(750, 780)
+        root.geometry('1000x900')
+        root.minsize(900, 850)
         self.values = {key: tk.StringVar(value=value) for key, value in {
             'ipa': '', 'pairing_file': '', 'device_ip': '', 'port': '0', 'mode': 'upgrade',
             'bundle_id': '', 'team_id': '', 'email': '', 'password': '',
             'anisette_server': 'ani.iloader.app', 'work_dir': str(Path.home() / 'LCWireless'),
         }.items()}
+        self.ipa_source = tk.StringVar(value='custom')
+        self.selected_family = 'livecontainer'
         body = ttk.Frame(root, padding=20)
         body.pack(fill='both', expand=True)
         heading = ttk.Frame(body)
@@ -162,7 +171,7 @@ class App:
                                            command=self.toggle_night_mode)
         self.night_button.pack(side='right')
         ttk.Label(body, text='自动检查 → 电脑签名 → 无线安装 → 核验结果', font=('', 12)).pack(anchor='w', pady=(4, 12))
-        ttk.Label(body, text='选择 IPA 和本设备配对文件，填写设备地址及账号；软件自动检查、签名和无线安装。').pack(anchor='w')
+        ttk.Label(body, text='选择 IPA 版本或导入文件，选用本设备配对文件，填写设备地址及账号。').pack(anchor='w')
         modes = ttk.Frame(body)
         modes.pack(fill='x', pady=(8, 0))
         self.mode_buttons = [ttk.Radiobutton(modes, text=label, variable=self.values['mode'],
@@ -174,10 +183,11 @@ class App:
         form = ttk.Frame(body)
         form.pack(fill='x', pady=12)
         form.columnconfigure(1, weight=1)
-        rows = [('IPA 一体包', 'ipa', 'file'), ('Remote Pairing 文件', 'pairing_file', 'file'),
+        self.add_ipa_selector(form)
+        rows = [('Remote Pairing 文件', 'pairing_file', 'file'),
                 ('设备 Wi-Fi 地址', 'device_ip', None),
                 ('签名 Apple ID', 'email', None), ('Apple 账户密码', 'password', None)]
-        self.add_rows(form, rows)
+        self.add_rows(form, rows, start_row=3)
         self.advanced = ttk.Frame(body)
         self.advanced.columnconfigure(1, weight=1)
         advanced_rows = [('应用 Bundle ID（通常自动）', 'bundle_id', None),
@@ -191,6 +201,8 @@ class App:
         self.advanced_anchor.pack(anchor='w', pady=(8, 0))
         self.add_controls(body)
         self.apply_theme()
+        self.values['ipa'].trace_add('write', self.ipa_changed)
+        self.ipa_changed()
         for key in ('pairing_file', 'device_ip', 'port'):
             self.values[key].trace_add('write', self.connection_changed)
 
@@ -223,6 +235,11 @@ class App:
                        lightcolor=[('disabled', border), ('!disabled', accent)],
                        darkcolor=[('disabled', border), ('!disabled', accent)])
         self.style.configure('TEntry', insertcolor=fg, padding=2)
+        self.style.configure('IPA.TButton', font=self.action_font, padding=(5, 12), anchor='center')
+        self.style.map('IPA.TButton', background=[('disabled', bg), ('selected', active), ('active', active)],
+                       foreground=[('disabled', disabled)],
+                       bordercolor=[('selected', accent)], lightcolor=[('selected', accent)],
+                       darkcolor=[('selected', accent)])
         self.style.map('TEntry', fieldbackground=[('disabled', button), ('readonly', button)],
                        foreground=[('disabled', disabled)])
         for name in ('TCheckbutton', 'TRadiobutton'):
@@ -366,9 +383,50 @@ class App:
     def connection_changed(self, *_):
         self.set_connection(False, '待检查')
 
-    def add_rows(self, form, rows):
+    def add_ipa_selector(self, form):
         ttk = self.ttk
-        for index, (label, key, browse) in enumerate(rows):
+        choices = ttk.Frame(form)
+        choices.grid(row=0, column=0, columnspan=3, sticky='ew', pady=(0, 8))
+        self.ipa_buttons = {}
+        labels = [(key, preset[0].replace(' + SideStore', ' +\nSideStore'))
+                  for key, preset in IPA_PRESETS.items()] + [('custom', '导入 IPA')]
+        for index, (key, label) in enumerate(labels):
+            choices.columnconfigure(index, weight=1, uniform='ipa')
+            button = ttk.Button(choices, text=label, style='IPA.TButton',
+                                command=lambda k=key: self.select_ipa(k))
+            button.grid(row=0, column=index, sticky='nsew', padx=(0 if index == 0 else 6, 0))
+            self.ipa_buttons[key] = button
+        ttk.Label(form, text='IPA 路径 / 链接').grid(row=1, column=0, sticky='w', padx=(0, 12), pady=4)
+        self.ipa_entry = ttk.Entry(form, textvariable=self.values['ipa'])
+        self.ipa_entry.grid(row=1, column=1, sticky='ew', pady=4)
+        self.ipa_browse_button = ttk.Button(form, text='选择文件…', command=lambda: self.browse('ipa', 'file'))
+        self.ipa_browse_button.grid(row=1, column=2, padx=(8, 0))
+        ttk.Label(form, text='可输入本地 IPA 路径或下载直链；官方预设在安装时自动下载。').grid(
+            row=2, column=1, columnspan=2, sticky='w', pady=(0, 4))
+
+    def select_ipa(self, key):
+        if key == 'custom':
+            self.browse('ipa', 'file')
+            self.ipa_entry.focus_set()
+        else:
+            self.values['ipa'].set(IPA_PRESETS[key][1])
+
+    def ipa_changed(self, *_):
+        source = self.values['ipa'].get().strip()
+        key = next((key for key, preset in IPA_PRESETS.items() if source == preset[1]), 'custom')
+        self.ipa_source.set(key)
+        for name, button in self.ipa_buttons.items():
+            button.state(['selected'] if name == key else ['!selected'])
+        family = source_family(source)
+        if family != self.selected_family:
+            self.mode_changed()
+        self.selected_family = family
+        target = 'LC' if family == 'livecontainer' else 'SideStore' if family == 'sidestore' else '应用'
+        self.mode_buttons[0].configure(text='覆盖更新已有 ' + target)
+
+    def add_rows(self, form, rows, start_row=0):
+        ttk = self.ttk
+        for index, (label, key, browse) in enumerate(rows, start=start_row):
             ttk.Label(form, text=label).grid(row=index, column=0, sticky='w', padx=(0, 12), pady=4)
             ttk.Entry(form, textvariable=self.values[key], show='•' if key == 'password' else '').grid(row=index, column=1, sticky='ew', pady=4)
             if browse:
@@ -412,7 +470,7 @@ class App:
                                         command=lambda: self.start('install'))
         self.install_button.pack(side='left', padx=10)
         ttk.Button(buttons, text='取消任务', command=self.cancel).pack(side='right')
-        self.status = tk.StringVar(value='选择文件和安装模式，填写设备地址与账号，再点击签名并无线安装。')
+        self.status = tk.StringVar(value='选择 IPA 和安装模式，填写设备地址与账号，再点击签名并无线安装。')
         ttk.Label(body, textvariable=self.status, wraplength=780).pack(anchor='w', pady=(0, 8))
         footer = ttk.Frame(body)
         footer.pack(side='bottom', fill='x')
@@ -430,7 +488,11 @@ class App:
 
     def browse(self, key, kind):
         from tkinter import filedialog
-        value = filedialog.askdirectory() if kind == 'dir' else filedialog.askopenfilename()
+        if key == 'ipa':
+            value = filedialog.askopenfilename(parent=self.root, title='导入 IPA',
+                                              filetypes=[('IPA 安装包', '*.ipa'), ('所有文件', '*.*')])
+        else:
+            value = filedialog.askdirectory() if kind == 'dir' else filedialog.askopenfilename()
         if value:
             self.values[key].set(value)
 
@@ -445,6 +507,7 @@ class App:
         if self.process and self.process.poll() is None:
             return
         config = {k: v.get().strip() if k != 'password' else v.get() for k, v in self.values.items()}
+        config['app_family'] = self.selected_family
         required = ['pairing_file', 'device_ip']
         if action == 'install':
             required += ['ipa', 'email', 'password', 'work_dir']
@@ -452,9 +515,9 @@ class App:
             messagebox.showerror('填写信息', '请填写必需项并选好文件。')
             return
         if action == 'install':
-            prompt = ('首次无线安装：设备必须已配对且允许开发者应用。\n软件会检查设备，已有 LC 时停止，请改选覆盖更新。'
+            prompt = ('首次无线安装：设备必须已配对且允许开发者应用。\n软件会检查设备，已有目标应用时停止，请改选覆盖更新。'
                       if config['mode'] == 'first-install' else
-                      '将自动读取原 LC，使用所填账号签名并覆盖更新。\n请确认已导出重要客体数据；自动备份仅包含小型配置文件。')
+                      '将自动读取原应用，使用所填账号签名并覆盖更新。\n请确认已导出重要应用数据；自动备份仅包含小型配置文件。')
             if not messagebox.askokcancel('确认无线安装', prompt):
                 return
         config['action'] = action
@@ -470,6 +533,8 @@ class App:
         self.inspect_button.configure(state='disabled')
         self.install_button.configure(state='disabled')
         for button in self.mode_buttons:
+            button.configure(state='disabled')
+        for button in [*self.ipa_buttons.values(), self.ipa_entry, self.ipa_browse_button]:
             button.configure(state='disabled')
         self.status.set('任务进行中…')
         process = self.process
@@ -487,6 +552,8 @@ class App:
                     self.inspect_button.configure(state='normal')
                     self.install_button.configure(state='normal')
                     for button in self.mode_buttons:
+                        button.configure(state='normal')
+                    for button in [*self.ipa_buttons.values(), self.ipa_entry, self.ipa_browse_button]:
                         button.configure(state='normal')
                     if value:
                         self.set_connection(False, '任务失败')
@@ -514,7 +581,7 @@ class App:
                             self.values['team_id'].set(apps[0]['team_id'])
                     self.append(json.dumps(apps, ensure_ascii=False, indent=2))
                     if not apps:
-                        self.append('未找到 LiveContainer；设备已有有效配对文件时，可选择首次无线安装。')
+                        self.append('未找到目标应用；设备已有有效配对文件时，可选择首次无线安装。')
                 elif event.get('event') == 'identity':
                     self.values['bundle_id'].set(event['bundle_id'])
                     self.values['team_id'].set(event['team_id'])
@@ -522,7 +589,7 @@ class App:
                 elif event.get('event') == 'complete':
                     self.status.set('已完成无线安装：' + event['new_version'])
                     self.append('备份与回执：' + event['work_dir'])
-                    self.append('请在设备上打开 LC，核对配对、登录原签名账号，并手动 Refresh 验证续签。')
+                    self.append('请在设备上打开已安装的应用；使用 SideStore 时核对配对、登录原签名账号，并手动 Refresh 验证续签。')
                     self.append(json.dumps(event, ensure_ascii=False, indent=2))
                 else:
                     self.append(value)

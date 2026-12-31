@@ -8,6 +8,7 @@ import tkinter as tk
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from desktop import App
+from ipa_sources import IPA_PRESETS
 
 root = tk.Tk()
 temporary = tempfile.TemporaryDirectory()
@@ -45,10 +46,35 @@ assert app.style.lookup('Install.TButton', 'background') == '#2563eb'
 app.install_button.configure(state='disabled')
 assert app.style.lookup('Install.TButton', 'background', ('disabled',)) == '#303741'
 app.install_button.configure(state='normal')
-root.geometry('750x780')
+root.geometry('900x850')
 root.update()
 assert app.log.winfo_height() > 0
 assert app.log.winfo_rooty() + app.log.winfo_height() < root.winfo_rooty() + root.winfo_height()
+
+for key, (_, url, family) in IPA_PRESETS.items():
+    app.values['bundle_id'].set('old-app')
+    app.values['team_id'].set('old-team')
+    previous_family = app.selected_family
+    app.ipa_buttons[key].invoke()
+    assert app.values['ipa'].get() == url
+    assert app.ipa_source.get() == key
+    assert app.selected_family == family
+    assert app.ipa_buttons[key].instate(['selected'])
+    assert all(button.instate(['!selected']) for name, button in app.ipa_buttons.items() if name != key)
+    if family != previous_family:
+        assert not app.values['bundle_id'].get()
+        assert not app.values['team_id'].get()
+    assert ('SideStore' if family == 'sidestore' else 'LC') in app.mode_buttons[0].cget('text')
+
+with patch('tkinter.filedialog.askopenfilename', return_value=''):
+    app.ipa_buttons['custom'].invoke()
+assert app.ipa_source.get() == 'lc-nightly'
+with patch('tkinter.filedialog.askopenfilename', return_value='/tmp/imported.ipa'):
+    app.ipa_buttons['custom'].invoke()
+assert app.values['ipa'].get() == '/tmp/imported.ipa'
+assert app.ipa_source.get() == 'custom'
+app.values['ipa'].set('https://example.invalid/custom.ipa')
+assert app.ipa_source.get() == 'custom'
 
 record = {'UDID': 'TESTDEVICE', 'identifier': 'test-host', 'private_key': b'private', 'public_key': b'public'}
 source = Path(temporary.name) / 'Remote.mobiledevicepairing'
@@ -124,4 +150,4 @@ assert restored.log.cget('background') == '#15191f'
 second_root.destroy()
 root.destroy()
 temporary.cleanup()
-print('Desktop GUI, night mode, pairing menu, XML paste/copy/export and connection indicator passed; no device or account connection attempted')
+print('Desktop GUI, IPA presets/import/input, night mode, pairing XML and connection indicator passed; no device or account connection attempted')

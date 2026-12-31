@@ -145,21 +145,23 @@ async def run(args):
         async with InstallationProxyService(rsd) as proxy:
             apps = await proxy.get_apps(bundle_identifiers=[args.bundle_id] if args.bundle_id else None)
             if args.command == 'inspect':
+                family = getattr(args, 'app_family', 'livecontainer')
                 return {'apps': [{'bundle_id': k, 'version': v.get('CFBundleShortVersionString'),
                                   'team_id': v.get('Entitlements', {}).get('com.apple.developer.team-identifier')}
                                  for k, v in apps.items()
-                                 if args.bundle_id or 'livecontainer' in k.lower()]}
+                                 if args.bundle_id or (family in k.lower() if family in ('livecontainer', 'sidestore')
+                                                      else k == family or k.startswith(family + '.'))]}
             old = apps.get(args.bundle_id)
             mode = getattr(args, 'mode', 'upgrade')
             if args.command == 'install' and mode == 'first-install':
                 if old:
                     raise ValueError('The app already exists; select upgrade mode to preserve its data')
             elif not old:
-                raise ValueError('Existing LC not found under --bundle-id; select first-install only for a new app')
+                raise ValueError('Existing app not found under --bundle-id; select first-install only for a new app')
             old = old or {}
             old_team = old.get('Entitlements', {}).get('com.apple.developer.team-identifier')
             if args.team_id and old_team and old_team != args.team_id:
-                raise ValueError('Existing installed LC belongs to a different Team')
+                raise ValueError('Existing installed app belongs to a different Team')
             if args.command == 'verify':
                 manifest = json.loads((Path(args.backup_dir) / 'manifest.json').read_text())
                 if manifest['bundle_id'] != args.bundle_id:

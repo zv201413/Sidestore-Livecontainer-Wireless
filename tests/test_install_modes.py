@@ -35,6 +35,40 @@ class IdentitySelectionTests(unittest.TestCase):
 
 
 class InstallModeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_inspection_filters_the_selected_app_family(self):
+        installed = {
+            'com.kdt.livecontainer.TEAM': {},
+            'com.SideStore.SideStore.TEAM': {},
+            'com.example.other': {},
+        }
+
+        class Proxy:
+            def __init__(self, rsd):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                pass
+
+            async def get_apps(self, **kwargs):
+                return installed
+
+        @asynccontextmanager
+        async def connection(*args):
+            yield SimpleNamespace(udid='TESTDEVICE')
+
+        for family, expected in [('livecontainer', 'com.kdt.livecontainer.TEAM'),
+                                 ('sidestore', 'com.SideStore.SideStore.TEAM'),
+                                 ('com.example.other', 'com.example.other')]:
+            with self.subTest(family=family), patch('wireless.load_record', return_value={}), \
+                    patch('wireless.open_rsd', connection), \
+                    patch('pymobiledevice3.services.installation_proxy.InstallationProxyService', Proxy):
+                result = await wireless.run(argparse.Namespace(command='inspect', pairing_file='Remote.plist',
+                    device_ip='192.0.2.1', port=0, bundle_id=None, team_id=None, app_family=family))
+            self.assertEqual([app['bundle_id'] for app in result['apps']], [expected])
+
     async def exercise(self, mode, old, installed_version='2.0'):
         from pymobiledevice3.services.installation_proxy import InstallationProxyService
         called = []

@@ -7,6 +7,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+import zipfile
 from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
@@ -14,7 +15,7 @@ import desktop
 
 
 class DesktopWorkerTests(unittest.TestCase):
-    def exercise(self, mode, apps):
+    def exercise(self, mode, apps, bundle_id='com.kdt.livecontainer', config_overrides=None):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             pairing = root / 'Remote.plist'
@@ -22,10 +23,13 @@ class DesktopWorkerTests(unittest.TestCase):
                                                 'private_key': b'x', 'public_key': b'y'}))
             signer = root / 'signer'
             signer.touch()
+            with zipfile.ZipFile(root / 'LC.ipa', 'w') as archive:
+                archive.writestr('Payload/App.app/Info.plist', plistlib.dumps({'CFBundleIdentifier': bundle_id}))
             config = dict(action='install', mode=mode, pairing_file=str(pairing),
                           device_ip='192.0.2.1', email='offline@example.invalid',
                           password='offline-test-password', ipa=str(root / 'LC.ipa'),
                           work_dir=str(root / 'results'), anisette_server='test.invalid')
+            config.update(config_overrides or {})
             installed = {'installed': True, 'new_version': '2.0', 'installation_mode': mode}
             backend = AsyncMock(side_effect=[{'apps': apps}, installed])
             with patch('sys.stdin', io.StringIO(json.dumps(config) + '\n')), \
@@ -75,3 +79,24 @@ class DesktopWorkerTests(unittest.TestCase):
         self.assertIn('already exists', str(error))
         self.assertEqual(backend.call_count, 1)
         sign.assert_not_called()
+
+    def test_sidestore_install_inspects_sidestore_instead_of_lc(self):
+        error, backend, sign, _ = self.exercise('first-install', [], 'com.SideStore.SideStore')
+        self.assertIsNone(error)
+        self.assertEqual(backend.call_args_list[0].args[0].app_family, 'sidestore')
+        self.assertTrue(sign.call_args.args[0][6].endswith('SideStore.app'))
+
+    def test_sidestore_upgrade_reads_its_original_identity(self):
+        error, backend, _, _ = self.exercise('upgrade', [
+            {'bundle_id': 'com.SideStore.SideStore.TEAM', 'team_id': 'TEAM'}], 'com.SideStore.SideStore')
+        self.assertIsNone(error)
+        self.assertEqual(backend.call_args_list[0].args[0].app_family, 'sidestore')
+        self.assertEqual(backend.call_args_list[1].args[0].bundle_id, 'com.SideStore.SideStore.TEAM')
+
+    def test_actual_ipa_family_clears_another_apps_stale_identity(self):
+        error, backend, _, _ = self.exercise('upgrade', [
+            {'bundle_id': 'com.SideStore.SideStore.TEAM', 'team_id': 'TEAM'}], 'com.SideStore.SideStore',
+            {'app_family': 'livecontainer', 'bundle_id': 'com.kdt.livecontainer.OLD', 'team_id': 'OLD'})
+        self.assertIsNone(error)
+        self.assertIsNone(backend.call_args_list[0].args[0].bundle_id)
+        self.assertEqual(backend.call_args_list[1].args[0].bundle_id, 'com.SideStore.SideStore.TEAM')
