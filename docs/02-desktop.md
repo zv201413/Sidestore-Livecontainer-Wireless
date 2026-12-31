@@ -17,6 +17,8 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 预览版通过各平台的源码测试、编译、打包和启动检查；真实设备上的签名、首次安装与覆盖更新仍需验证。
 
+本版本：[v0.2.0-preview.1 源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/v0.2.0-preview.1) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/runs/52886933075)。
+
 Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。macOS 使用 `shasum -a 256`，Windows PowerShell 使用 `Get-FileHash -Algorithm SHA256`，与对应清单比较。
 
 ## 准备
