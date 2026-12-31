@@ -9,10 +9,8 @@ PLATFORMS = ('linux-x86_64', 'windows-x86_64', 'macos-arm64', 'macos-x86_64')
 def validate(directory):
     expected = set()
     for platform in PLATFORMS:
-        windows = platform.startswith('windows')
         files = {
-            f'LCWireless-{platform}' + ('.zip' if windows else '.tar.gz'),
-            f'isidecli-{platform}' + ('.exe' if windows else ''),
+            f'LCWireless-{platform}.zip',
         }
         manifest = f'SHA256SUMS-{platform}.txt'
         expected.update(files | {manifest})
@@ -29,7 +27,7 @@ def validate(directory):
                 actual = hashlib.file_digest(file, 'sha256').hexdigest()
             if actual != digest:
                 raise ValueError(f'Checksum mismatch: {name}')
-        print(f'Verified {platform}: desktop package, signer and SHA256')
+        print(f'Verified {platform}: integrated desktop package and SHA256')
     actual = {p.name for p in directory.iterdir()}
     if actual != expected:
         raise ValueError(f'Unexpected release files: {sorted(actual ^ expected)}')

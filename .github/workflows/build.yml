@@ -85,9 +85,15 @@ jobs:
         with:
           name: LCWireless-${{ matrix.platform }}
           path: |
-            downloads/isidecli-*
             downloads/LCWireless-*
             downloads/SHA256SUMS-*.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Keep standalone signer for source users
+        uses: actions/upload-artifact@v4
+        with:
+          name: isidecli-${{ matrix.platform }}
+          path: downloads/isidecli-*
           if-no-files-found: error
           retention-days: 30
   release:

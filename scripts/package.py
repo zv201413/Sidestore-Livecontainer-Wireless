@@ -5,8 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tarfile
-import zipfile
+from archive_bundle import zip_bundle
 import hashlib
 import importlib.metadata
 import json
@@ -62,20 +61,12 @@ subprocess.run(command, env=env, check=True, timeout=60)
 
 downloads = root / 'downloads'
 downloads.mkdir(exist_ok=True)
-if sys.platform == 'win32':
-    archive = downloads / f'LCWireless-{a.platform}.zip'
-    with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
-        for file in bundle.rglob('*'):
-            if file.is_file():
-                z.write(file, file.relative_to(bundle.parent))
-else:
-    archive = downloads / f'LCWireless-{a.platform}.tar.gz'
-    with tarfile.open(archive, 'w:gz', dereference=False) as t:
-        t.add(bundle, arcname=bundle.name)
+archive = downloads / f'LCWireless-{a.platform}.zip'
+zip_bundle(bundle, archive)
 binary = downloads / f'isidecli-{a.platform}{exe}'
 shutil.copy2(signer, binary)
 lines = []
-for file in (archive, binary):
-    lines.append(f'{hashlib.file_digest(file.open("rb"), "sha256").hexdigest()}  {file.name}\n')
+with archive.open('rb') as file:
+    lines.append(f'{hashlib.file_digest(file, "sha256").hexdigest()}  {archive.name}\n')
 (downloads / f'SHA256SUMS-{a.platform}.txt').write_text(''.join(lines))
 print('Packaged', archive.name, flush=True)

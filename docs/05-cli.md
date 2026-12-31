@@ -1,6 +1,6 @@
 # 命令行与可复用工具
 
-普通用户优先使用 [桌面软件](02-desktop.md)。下面用于理解软件执行了哪些步骤；签名二进制从 GitHub Actions artifact 取得，Python 依赖需自行安装。
+普通用户优先使用 [桌面软件](02-desktop.md)，签名工具已内置。下面用于理解软件执行了哪些步骤；源码运行所需的签名二进制从 GitHub Actions 中单独的 `isidecli-平台` artifact 取得，Python 依赖需自行安装。
 
 ```bash
 uv venv --python 3.13 .venv
