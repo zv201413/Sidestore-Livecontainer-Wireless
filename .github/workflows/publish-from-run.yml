@@ -1,0 +1,160 @@
+name: Publish artifacts from run to Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Workflow run ID from "Build desktop downloads" (e.g. 52957087751)'
+        type: string
+        required: true
+      release_tag:
+        description: 'Target Release tag (e.g. v1.0.0)'
+        type: string
+        required: true
+      platforms:
+        description: 'Which completed platform artifacts to upload'
+        type: choice
+        required: true
+        default: available
+        options:
+          - available
+          - all
+          - linux-x86_64
+          - windows-x86_64
+          - macos-arm64
+          - macos-x86_64
+      create_if_missing:
+        description: 'Create the Release from docs/release-notes.md if release_tag does not exist'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify, and upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          PLATFORMS: ${{ inputs.platforms }}
+          CREATE_IF_MISSING: ${{ inputs.create_if_missing }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: Invalid run_id: $RUN_ID (expected digits only)" >&2
+            exit 1
+          fi
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "ERROR: Invalid release_tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+
+          ALL_PLATFORMS=(linux-x86_64 windows-x86_64 macos-arm64 macos-x86_64)
+
+          available_artifacts=$(
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+              --jq '.artifacts[] | select(.expired == false) | .name'
+          )
+
+          selected_platforms=()
+          if [[ "$PLATFORMS" == "all" ]]; then
+            for p in "${ALL_PLATFORMS[@]}"; do
+              if ! echo "$available_artifacts" | grep -qx "LCWireless-$p"; then
+                echo "ERROR: Missing artifact LCWireless-$p in run $RUN_ID" >&2
+                exit 1
+              fi
+              selected_platforms+=("$p")
+            done
+          elif [[ "$PLATFORMS" == "available" ]]; then
+            for p in "${ALL_PLATFORMS[@]}"; do
+              if echo "$available_artifacts" | grep -qx "LCWireless-$p"; then
+                selected_platforms+=("$p")
+              fi
+            done
+            if [[ ${#selected_platforms[@]} -eq 0 ]]; then
+              echo "ERROR: No non-expired LCWireless-* artifacts found in run $RUN_ID" >&2
+              exit 1
+            fi
+          else
+            if ! echo "$available_artifacts" | grep -qx "LCWireless-$PLATFORMS"; then
+              echo "ERROR: Missing artifact LCWireless-$PLATFORMS in run $RUN_ID" >&2
+              exit 1
+            fi
+            selected_platforms=("$PLATFORMS")
+          fi
+
+          echo "Selected platforms: ${selected_platforms[*]}"
+
+          rm -rf staging release-assets
+          mkdir -p staging release-assets
+
+          for p in "${selected_platforms[@]}"; do
+            dest="staging/$p"
+            mkdir -p "$dest"
+            echo "=== [$p] Downloading LCWireless-$p from run $RUN_ID ==="
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "LCWireless-$p" --dir "$dest"
+
+            zip_path=$(find "$dest" -type f -name "LCWireless-$p.zip" | head -n 1)
+            sha_path=$(find "$dest" -type f -name "SHA256SUMS-$p.txt" | head -n 1)
+            if [[ -z "$zip_path" || -z "$sha_path" ]]; then
+              echo "ERROR: Missing LCWireless-$p.zip or SHA256SUMS-$p.txt in $dest" >&2
+              find "$dest" -maxdepth 3 >&2
+              exit 1
+            fi
+
+            dir=$(dirname "$sha_path")
+            echo "=== [$p] Verifying SHA256 in $dir ==="
+            (cd "$dir" && sha256sum -c "SHA256SUMS-$p.txt")
+
+            mv "$zip_path" "release-assets/LCWireless-$p.zip"
+            mv "$sha_path" "release-assets/SHA256SUMS-$p.txt"
+          done
+
+          if [[ "$PLATFORMS" == "all" ]]; then
+            echo "=== Validating full four-platform release set ==="
+            python3 scripts/validate_release.py release-assets
+          fi
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "=== Uploading assets to existing release $RELEASE_TAG (--clobber) ==="
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber --repo "$GITHUB_REPOSITORY"
+            action="updated"
+          elif [[ "$CREATE_IF_MISSING" == "true" ]]; then
+            echo "=== Creating release $RELEASE_TAG and uploading assets ==="
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --title "LC Wireless $RELEASE_TAG" \
+              --notes-file docs/release-notes.md \
+              --repo "$GITHUB_REPOSITORY"
+            action="created"
+          else
+            echo "ERROR: Release $RELEASE_TAG does not exist (set create_if_missing=true to create it)" >&2
+            exit 1
+          fi
+
+          echo "=== Current assets on $RELEASE_TAG ==="
+          assets_table=$(
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[] | "\(.name)\t\(.size)\t\(.updatedAt)"'
+          )
+          echo "$assets_table"
+
+          {
+            echo "### Published artifacts to \`$RELEASE_TAG\` ($action)"
+            echo ""
+            echo "- Source run: \`$RUN_ID\`"
+            echo "- Platforms uploaded: \`${selected_platforms[*]}\`"
+            echo ""
+            echo "| Asset | Size (bytes) | Updated |"
+            echo "| --- | --- | --- |"
+            while IFS=$'\t' read -r name size updated; do
+              echo "| \`$name\` | $size | $updated |"
+            done <<< "$assets_table"
+          } >> "$GITHUB_STEP_SUMMARY"
