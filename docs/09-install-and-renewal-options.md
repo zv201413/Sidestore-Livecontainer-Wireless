@@ -198,16 +198,8 @@ SideStore 安装 SideKite 是首次启动入口；SideKite 能否管理自己的
 
 自动续签和免 VPN 是两项独立能力，都满足才达到“日常不用外置 VPN、由工具自动维护 LC 签名”的目标。没有后台记录时，先检查调度和连接条件；一晚没有触发不能证明长期不支持。
 
-## 七、当前选择建议与来源
+## 七、可复用文件
 
-**保留现有可用环境，先比较续签能力。**希望一个包集中操作，选择 Ultimate；优先尝试摆脱外置 VPN，选择 SideKite＋LC。希望沿用官方维护的一体包，选择官方 LC＋SideStore。三条路线并列表示可选择的使用方案，各有自己的系统和连接条件。
-
-原理简述：签名工具向 Apple 获取有效签名材料，完成重签，再经设备服务安装续签结果。Ultimate 使用内置 SideStore；SideKite 使用自己的签名和管理功能，并声明已实现免 VPN 设备直连。免费账号限制、配对与后台调度仍然存在。
-
-- [LiveContainer 官方项目](https://github.com/LiveContainer/LiveContainer)与 [Nightly](https://github.com/LiveContainer/LiveContainer/releases/tag/nightly)。
-- [Ultimate 项目](https://github.com/123huaiyy/LiveContainer-Ultimate)与 [免回环技术整合请求 #18](https://github.com/123huaiyy/LiveContainer-Ultimate/issues/18)。
-- [SideKite 项目](https://github.com/zhosix/sidekite)、[2.3.0 免回环功能发布](https://github.com/zhosix/sidekite/releases/tag/v2.3.0)与 [官方网站操作展示](https://sidekite.zhosix.com/)。
-- [ldprobe 公开技术验证](https://github.com/zhosix/ldprobe)：普通应用免 VPN 访问本机 lockdownd 的方法；PoC 只验证未认证查询，作者说明完整连接已集成到 SideKite，不能用 PoC 代替签名安装和自动续签实测。
-- [SideStore 配对与登录](03-sidestore.md)和 [常见问题](04-troubleshooting.md)。
+- [Shadowrocket 续签快捷指令](https://www.icloud.com/shortcuts/12a9b698cb954686814a393794e518bc)
 
 版本链接按本次核对固定；Nightly 链接会更新。具体支持情况以安装包、系统版本和实际设备结果为准。
