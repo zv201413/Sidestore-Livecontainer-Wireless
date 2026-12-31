@@ -2,6 +2,8 @@
 
 安装或覆盖更新完成后，在 iPhone / iPad 上继续以下步骤。若使用过电脑签名，电脑端登录不会自动登录内置 SideStore。
 
+需要完整的 Anisette、客户端字段、小火箭和 LC 证书设置时，查看 [LC 3.8.18 详细设置](10-LC%203.8.18%20设置整理.md)。
+
 ## 1. 选择配对文件
 
 1. 打开 LC，进入内置 SideStore → **Settings → Pairing File Management**。
@@ -22,6 +24,8 @@ Anisette 服务器选择当前能够正常登录的来源；如果使用远程�
 登录成功后，手动 **Refresh** 一个应用，查看到期时间或剩余天数是否延长。免费账号签名通常约 7 天，之后需要定期续签。
 
 Pairing Verified 和登录成功只是前面的步骤，确认有效期延长后才说明这次续签成功。后台、锁屏或定时续签需在自己的设备上另行验证。
+
+若要比较 Ultimate，或先安装 SideKite 再决定是否改用独立 LC，查看 [三种使用方案](09-install-and-renewal-options.md)。
 
 ## jkcoxson 连接失败
 

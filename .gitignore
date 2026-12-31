@@ -1,5 +1,12 @@
 private/
 local/
+# 证据、验收与内部记录统一存放 local/notes/，不进入公开文档。
+/docs/*evidence*.md
+/docs/*验收*.md
+/docs/*验证记录*.md
+/docs/10-lc-settings.md
+/docs/11-vpnless-renewal-check.md
+!/docs/10-LC 3.8.18 设置整理.md
 backups/
 logs/
 .venv/

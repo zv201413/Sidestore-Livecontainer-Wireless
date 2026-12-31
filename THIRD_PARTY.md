@@ -21,3 +21,9 @@
 教程引用 [SideInstaller by FrizzleM & Cyberfilo](https://github.com/FrizzleM/SideInstaller) 和 [siboot](https://github.com/FrizzleM/siboot) 的设备端安装流程及公开兼容条件，下载入口指向官方来源。电脑助手的端口发现、首次安装与覆盖更新分流由本仓库使用 pymobiledevice3 独立实现，没有复制 SideInstaller / siboot 的源码、界面资源或安装包。SideInstaller 的源码与官方发布包遵循其自定义许可证，详见 [官方许可](https://github.com/FrizzleM/SideInstaller/blob/main/LICENSE.md)。
 
 PyInstaller 按其许可证及打包例外用于生成桌面包。本项目不重新分发 LiveContainer IPA，也不提供 Apple 账号、证书或配对文件；IPA 从官方来源下载。
+
+## 三种使用方案的资料来源
+
+新增教程参考 [LiveContainer](https://github.com/LiveContainer/LiveContainer)、[LiveContainer-Ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate)、[SideKite](https://github.com/zhosix/sidekite) 和 [SideKite Pair](https://github.com/zhosix/sidekitepair) 的官方项目说明与发布页面。下载链接指向各项目来源，不包含其 IPA 或已签名包。
+
+[ldprobe](https://github.com/zhosix/ldprobe) 的公开 PoC 按 AGPL-3.0 发布。本仓库只引用其技术说明和已公布的支持条件，没有集成 PoC 代码、SideKite 本体或免 VPN 设备连接实现。SideKite 本体未在其公开仓库提供源码。

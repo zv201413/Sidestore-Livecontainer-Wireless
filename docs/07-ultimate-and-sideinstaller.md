@@ -1,6 +1,8 @@
 # 三合一 Ultimate 与 SideInstaller 的无线安装
 
-2026-12-29 核对的第三方项目：[LiveContainer-Ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate)，最新发布为 [v3.8.18.3-ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/tag/v3.8.18.3-ultimate)。它整合 LiveContainer、中文 SideStore、StikDebug / StikJIT；纯净版与 ThemeMod 版分别下载。
+2026-12-30 核对的第三方项目：[LiveContainer-Ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate)，最新发布为 [v3.8.18.4-ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/tag/v3.8.18.4-ultimate)。它整合 LiveContainer、中文 SideStore、StikDebug / StikJIT；纯净版与 ThemeMod 版分别下载。
+
+与官方 LC＋SideStore、SideKite＋独立 LC 的选择和安装步骤，见 [三种方案教程](09-install-and-renewal-options.md)。
 
 ## 已有 LC + SideStore，可以在设备上更新
 
@@ -25,4 +27,6 @@
 
 三合一项目还宣称支持本机无线自配对、在部分新系统直连可用时免回环续签；这些是上游能力说明，不能据此承诺任何系统和网络都免配对、免 VPN 或从零免电脑。保持现有成功配置，再按具体系统和失败阶段处理。
 
-本页依据上游文档整理，尚未对 SideInstaller 和三合一完成真实设备安装验证。
+只用三合一、关闭全部 VPN 的操作条件见 [三种方案教程](09-install-and-renewal-options.md)。目前 [#18](https://github.com/123huaiyy/LiveContainer-Ultimate/issues/18)仍在请求整合 SideKite 作者的免回环技术，没有维护者确认已整合；不能将两个项目的免 VPN 能力视为相同。
+
+本页依据上游文档整理，具体支持情况以设备系统、安装包版本和实际连接结果为准。

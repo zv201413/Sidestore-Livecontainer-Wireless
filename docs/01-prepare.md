@@ -22,7 +22,7 @@ Remote Pairing 无线流程依赖 iOS / iPadOS 17+ 的设备服务；本文没�
 
 在内置 SideStore 的 **Settings → Pairing File Management** 找到 Remote Pairing 的生成、导入或导出入口；不同版本菜单会变化。按页面提示生成或选中本设备的文件，导出至自己的电脑。若当前版本无法生成或导出，按该版本官方配对流程处理，不能把旧 Lockdown 文件改名后当作 Remote Pairing 文件。
 
-本次实际使用的 Remote Pairing plist 包含 `UDID`、`identifier`、`private_key`、`public_key`。工具只读取格式是否匹配，不在日志打印密钥。**不要使用别人的文件，也不要把自己的文件上传到公共仓库。**
+Remote Pairing plist 应包含 `UDID`、`identifier`、`private_key`、`public_key` 等所需字段。工具只读取格式是否匹配，不在日志打印密钥。**不要使用别人的文件，也不要把自己的文件上传到公共仓库。**
 
 ## 网络和备份
 

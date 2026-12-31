@@ -4,23 +4,18 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 ## 下载与打开
 
-当前 Linux 试用版已发布，可从 [软件下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/desktop-preview-20261229) 直接取得，无需登录 GitHub：
-
-- [Linux x86_64 完整软件包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/desktop-preview-20261229/LCWireless-linux-x86_64.tar.gz)
-- [SHA256 校验文件](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/desktop-preview-20261229/SHA256SUMS-linux-x86_64.txt)
-
-其他平台从 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml) 中已成功的平台任务下载 artifact，需要登录 GitHub。先解压 artifact 取得软件包，再解压完整软件。
-
-当前开发构建优先提供 Linux；Windows 和 macOS 的历史包不一定包含新界面，以对应任务的源码版本和上传文件为准。
+从 [全平台预览版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v0.2.0-preview.1) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
 
 | 系统 | 软件包 | 打开方式 |
 | --- | --- | --- |
-| Linux x86_64 | LCWireless-linux-x86_64.tar.gz | 解压后运行 LCWireless/LCWireless |
-| Windows x86_64 | LCWireless-windows-x86_64.zip | 解压后双击 LCWireless/LCWireless.exe |
-| macOS Apple Silicon | LCWireless-macos-arm64.tar.gz | 解压后打开 LCWireless.app |
-| macOS Intel | LCWireless-macos-x86_64.tar.gz | 同上，使用 Intel 包 |
+| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-linux-x86_64.tar.gz) | 解压后运行 LCWireless/LCWireless |
+| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
+| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-macos-arm64.tar.gz) | 解压后打开 LCWireless.app |
+| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v0.2.0-preview.1/LCWireless-macos-x86_64.tar.gz) | 同上，使用 Intel 包 |
 
 保留完整文件夹或 .app。运行依赖、后台程序和签名工具已包含，无需自己编译 Rust 或配置 Python。macOS 包未经 Developer ID 公证；按系统「隐私与安全性」提供的针对本应用的打开操作处理。
+
+预览版通过各平台的源码测试、编译、打包和启动检查；真实设备上的签名、首次安装与覆盖更新仍需验证。
 
 Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。macOS 使用 `shasum -a 256`，Windows PowerShell 使用 `Get-FileHash -Algorithm SHA256`，与对应清单比较。
 
@@ -63,8 +58,6 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 安装失败或取消时，先检查设备当前版本和回执，再决定是否重试。不要先卸载原 LC。
 
-## 验证状态
-
-新的一键流程、首次安装与覆盖更新分流、错误身份拦截、自动端口选择和隧道清理通过 31 项离线测试与界面启动检查；尚未重新执行真实设备安装。当前 Linux 下载包由 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/runs/52552760054) 编译并检查启动，本机另行通过下载包 SHA256 校验和启动检查。
+## 源码运行
 
 源码运行见 [命令行教程](05-cli.md)。使用 uv 可运行 `bash start.sh`，签名工具从对应 Actions artifact 取得；源码启动不编译 Rust。
