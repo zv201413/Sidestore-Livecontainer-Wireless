@@ -55,6 +55,8 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 没有配对文件时先按 [配对准备](01-prepare.md) 操作；本助手不负责设备端免电脑自配对。
 
+**SideKite 尚未安装且没有配对文件时，先用 iLoader 经 USB 安装，或先生成 Remote Pairing。**当前助手的“首次无线安装”要求配对已经准备好，不能用“SideKite（最新版）”入口直接创建初始配对。iLoader 通过 USB 连接并信任电脑后，可导入官方 IPA 签名安装；后续导出有效 Remote Pairing 才能用于助手。具体步骤见[无配对文件时的首次安装选择](01-prepare.md#sidekite-首次安装没有配对文件时怎么选)。
+
 ## 一次点击完成电脑端流程
 
 1. 选择 **覆盖更新已有 LC / SideStore / SideKite**，或 **首次无线安装（已有配对文件）**。

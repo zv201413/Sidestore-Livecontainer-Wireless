@@ -9,9 +9,12 @@
 | 路线 | 适合谁 | 操作方式 |
 | --- | --- | --- |
 | **本项目电脑助手** | 有电脑，希望在一个窗口完成签名与无线安装 | 准备 IPA、Remote Pairing、设备地址和 Apple ID，点击「签名并无线安装」 |
+| **SideKite 无配对首次安装** | 没有配对文件，但可使用 USB 连接电脑 | 先用 [iLoader](https://iloader.app) 连接并信任电脑，导入官方 SideKite IPA 签名安装；之后可导出 Remote Pairing 用于无线助手 |
 | **官方设备端路线** | iOS／iPadOS 27+，希望首次安装完全免电脑 | a-Shell＋siboot 完成自配对、签名和安装，也可先装 SideInstaller |
 
 电脑助手首次准备配对文件可能需要 USB 一次，之后可通过 Wi-Fi 安装。较早系统使用官方设备端工具，通常仍需先取得电脑生成的配对文件。无线安装、首次完全免电脑，以及日常续签免 VPN，分别看各自条件。
+
+**“首次无线安装”要求目标应用尚未安装、Remote Pairing 已准备好。**没有配对文件时不能直接用当前无线助手从零安装 SideKite；有 USB 可先用 iLoader，已有正常 SideStore 也可直接导入 IPA。步骤见[首次安装与配对准备](01-prepare.md#sidekite-首次安装没有配对文件时怎么选)。
 
 ## 2. 下载要安装的 IPA
 
@@ -21,6 +24,7 @@
 | 官方 Nightly 一体包（下载后核对版本） | [Nightly IPA](https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer%2BSideStore.ipa) |
 | Ultimate 三合一纯净版 | [下载 IPA](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/latest/download/LiveContainer-SideStore-3.8.18-Ultimate.ipa) |
 | Ultimate-ThemeMod 主题版 | [下载 IPA](https://github.com/123huaiyy/LiveContainer-Ultimate/releases/latest/download/LiveContainer-SideStore-3.8.18-Ultimate-ThemeMod.ipa) |
+| SideKite | [官方最新正式版发布页](https://github.com/zhosix/sidekite/releases/latest)，选择 IPA 附件；无线助手可自动查询下载 |
 
 Nightly 会滚动更新，下载后核对实际版本；2026-12-30 核对时官方稳定版 latest 指向 3.8.0。三合一两个版本共用应用标识，选择一个。覆盖更新前导出重要应用数据、保存配对文件，并沿用原签名 Apple ID。
 
@@ -31,18 +35,18 @@ Nightly 会滚动更新，下载后核对实际版本；2026-12-30 核对时官�
 - [Windows、macOS（M 系列／Intel）、Linux 完整客户端下载](02-desktop.md#下载与打开)
 - [全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.1.0)
 
-所有平台均可直接下载，无需登录 GitHub。按电脑系统选择对应软件包，解压并保留完整软件目录。
+所有平台均可直接下载，无需登录 GitHub。按电脑系统选择安装版或便携 ZIP，按[电脑助手说明](02-desktop.md#下载与打开)安装或解压运行。
 
 ### 操作顺序
 
 1. 打开 LC Wireless，电脑与设备连接同一局域网，保持设备解锁。
 2. 准备 [本设备的 Remote Pairing 文件](01-prepare.md)、设备当前 Wi-Fi 地址和 IPA。
-3. 选择 **覆盖更新已有 LC**，或 **首次无线安装（已有配对文件）**。
+3. 按所选应用选择 **覆盖更新已有 LC／SideStore／SideKite**，或 **首次无线安装（已有配对文件）**。
 4. 选择 IPA 和配对文件，填写设备地址、自己的 Apple ID 和账户密码，点击 **签名并无线安装**。
 5. 如需双重验证，在同一窗口输入验证码并发送，等待安装结果。
 6. 安装后打开 LC，按提示完成开发者信任，核对应用、数据与版本，再进行设备端登录和续签验证。
 
-软件依次检查设备、查找无线端口、确定应用标识和签名团队、签名、无线安装并核验结果。覆盖更新会先备份小型配置；首次安装遇到已有 LC 会停止。特殊情况再打开高级选项填写 Bundle ID、Team ID 或端口。
+软件依次检查设备、查找无线端口、确定应用标识和签名团队、签名、无线安装并核验结果。覆盖更新会先备份小型配置；首次安装遇到已有所选目标应用会停止。特殊情况再打开高级选项填写 Bundle ID、Team ID 或端口。
 
 详细操作见 [电脑助手教程](02-desktop.md)。
 

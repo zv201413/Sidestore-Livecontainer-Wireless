@@ -107,7 +107,17 @@ SideKite 提供签名、安装和续签功能，LC 负责运行容器应用。�
 
 SideKite 本体要求 **iOS 17 或以上**，下载的是未签名 IPA，不能下载后直接打开就完成首次安装。
 
-已有正常工作的内置 SideStore 时，直接在 **我的应用 → ＋** 导入 SideKite IPA，使用自己的 Apple ID 完成首次签名安装；现有 SideStore 设备通道可用时，这一步可以无线完成。其他情况按 SideKite 官方说明，使用已有签名工具或自己的证书和描述文件安装。首次安装完成后，才在 SideKite 内设置 Apple ID 签名。
+首次安装按当前条件选择：
+
+| 当前条件 | 安装方式 |
+| --- | --- |
+| **没有配对文件，有 USB 数据线** | 用 [iLoader](https://iloader.app) USB 连接并信任电脑，登录自己的 Apple ID，导入官方 SideKite IPA 完成签名安装；无需事先手动准备配对文件 |
+| **已有有效 Remote Pairing** | 用电脑助手选择“SideKite（最新版）→ 首次无线安装”，填写本设备配对、Wi-Fi 地址和账号 |
+| **已有正常工作的 SideStore** | 在“我的应用 → ＋”导入官方 IPA，保持 SideStore 设备通道可用，用自己的账号签名安装 |
+
+**无线助手的“首次安装”指应用未安装、配对已完成；没有配对文件时不能直接使用。**若希望之后改用助手，可先从 iLoader 导出本设备 Remote Pairing，或用 `idevice_pair` 经 USB 生成。完整步骤见[首次安装与配对准备](01-prepare.md#sidekite-首次安装没有配对文件时怎么选)。
+
+首次安装完成后，再在 SideKite 内设置 Apple ID、设备连接和续签；iLoader 安装成功不代表这些设置已经自动完成。
 
 **先安装 SideKite，不必立即改装 LC。**SideKite 是另一个应用，仅安装它不会替换原来的官方 LC＋SideStore。可以先保留现有一体包，完成 SideKite 的登录、配对和签名功能设置，再决定是否改用独立 LC。
 
@@ -125,11 +135,11 @@ SideKite 本体要求 **iOS 17 或以上**，下载的是未签名 IPA，不能�
 
 ### 自身没有出现在续签列表时：补做自身签名安装
 
-SideStore 安装 SideKite 是首次启动入口；SideKite 能否管理自己的续签，还要查看 **Apple ID 与续签 → 续签应用**。应用已经安装，不代表它已纳入自身的签名任务与续签管理。
+通过 iLoader、无线助手或 SideStore 安装 SideKite 后，能否管理自己的续签还要查看 **Apple ID 与续签 → 续签应用**。应用已经安装，不代表它已纳入自身的签名任务与续签管理。
 
 如果列表中没有 SideKite，可按应用当前说明补做：
 
-1. 把通过 SideStore 安装的第一份称作 **SideKite 1**，在其中登录自己的 Apple ID 并准备设备连接。
+1. 把首次安装的那一份称作 **SideKite 1**，在其中登录自己的 Apple ID 并准备设备连接。
 2. 在 SideKite 1 中导入 SideKite 自身 IPA，用该 Apple ID 签名并安装；把这份自签安装结果称作 **SideKite 2**。
 3. 打开 SideKite 2，核对账号、配对和安装状态，确认 **续签应用**中出现它自己。手动续签一次，检查有效期与结果。
 4. 如果确实保留了两份独立安装，并确认 SideKite 2 可正常使用，再移除 SideKite 1；以后用 SideKite 2 管理自己，以及需要由它管理的 LC。
