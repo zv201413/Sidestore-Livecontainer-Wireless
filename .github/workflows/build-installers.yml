@@ -1,0 +1,159 @@
+name: Build desktop installers
+
+on:
+  workflow_run:
+    workflows: ['Build desktop downloads']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: 'Successful Build desktop downloads run containing all four portable ZIPs'
+        required: true
+        type: string
+      release_tag:
+        description: 'Existing target Release, for example v1.1.0'
+        required: true
+        type: string
+        default: v1.1.0
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: desktop-installers-${{ github.event.workflow_run.id || inputs.source_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       (github.event.workflow_run.head_branch == 'main' ||
+        startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.source.outputs.run_id }}
+      release_tag: ${{ steps.source.outputs.release_tag }}
+    steps:
+      - id: source
+        name: Validate the successful source build and target Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, re, subprocess
+          repo = os.environ['GITHUB_REPOSITORY']
+          run_id = os.environ['SOURCE_RUN_ID']
+          if not run_id.isdigit():
+              raise SystemExit('Invalid source run ID')
+          run = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/actions/runs/{run_id}']))
+          if (run['status'] != 'completed' or run['conclusion'] != 'success'
+                  or run['event'] == 'pull_request'
+                  or run['head_repository']['full_name'] != repo
+                  or run['path'].split('@')[0] != '.github/workflows/build.yml'):
+              raise SystemExit('Source must be a successful desktop build from this repository')
+          tag = os.environ['REQUESTED_TAG']
+          if os.environ['EVENT_NAME'] == 'workflow_run':
+              tag = run['head_branch']
+              if tag == 'main':
+                  release = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/releases/latest']))
+                  tag = release['tag_name']
+          if not re.fullmatch(r'v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.]+)?', tag):
+              raise SystemExit('Invalid release version')
+          subprocess.run(['gh', 'release', 'view', tag, '--repo', repo], check=True)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('run_id=' + run_id, file=output)
+              print('release_tag=' + tag, file=output)
+          PYTHON
+
+  build:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: windows-latest
+            platform: windows-x86_64
+          - os: macos-26
+            platform: macos-arm64
+          - os: macos-15-intel
+            platform: macos-x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare Linux installation checks
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb desktop-file-utils unzip
+      - name: Ensure Windows installer compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Test installer packaging and checksum validation
+        run: python -m unittest discover -s tests -p test_installers.py -v
+      - name: Download original portable ZIP and checksum inside GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ needs.source.outputs.run_id }}
+          SOURCE_PLATFORM: ${{ matrix.platform }}
+        run: gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "LCWireless-$SOURCE_PLATFORM" --dir build/portable
+        shell: bash
+      - name: Package, install, launch and uninstall the native installer
+        run: >-
+          python scripts/package_installers.py
+          --platform ${{ matrix.platform }}
+          --release-tag ${{ needs.source.outputs.release_tag }}
+          --source-dir build/portable
+          --smoke-install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LCWireless-installer-${{ matrix.platform }}
+          path: downloads/installers/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: [source, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: LCWireless-installer-*
+          merge-multiple: true
+          path: installer-assets
+      - name: Verify all four installers and their checksums
+        run: python3 scripts/validate_installers.py installer-assets
+      - name: Add installation packages while preserving the portable assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.source.outputs.release_tag }}
+          SOURCE_RUN_ID: ${{ needs.source.outputs.run_id }}
+        run: |
+          gh release upload "$RELEASE_TAG" installer-assets/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$RELEASE_TAG" --notes-file docs/release-notes.md --repo "$GITHUB_REPOSITORY"
+          {
+            echo "### Installer assets added to $RELEASE_TAG"
+            echo "Portable ZIPs and their original SHA256 files were preserved."
+            echo "Source build: $SOURCE_RUN_ID"
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "- " + .name'
+          } >> "$GITHUB_STEP_SUMMARY"

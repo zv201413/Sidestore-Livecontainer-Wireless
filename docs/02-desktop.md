@@ -6,6 +6,29 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.1.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
 
+### 安装版
+
+安装版和便携版包含相同客户端，选择一种即可。安装版使用 `SHA256SUMS-installers-平台.txt` 校验，便携版继续使用原来的 `SHA256SUMS-平台.txt`。
+
+| 系统 | 安装包 | 安装与打开 |
+| --- | --- | --- |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64-setup.exe) | 双击并按向导安装，从开始菜单或桌面快捷方式打开 |
+| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.dmg) | 打开镜像，将 LCWireless.app 拖入“应用程序”，弹出镜像后从“应用程序”打开 |
+| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.dmg) | 同上，选择 Intel 包 |
+| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.deb) | 用软件安装器打开，或执行下面的终端命令；安装后从应用菜单打开 LC Wireless |
+
+Linux 要求 glibc 2.39 或以上。在下载目录执行：
+
+```bash
+sudo apt install ./LCWireless-linux-x86_64.deb
+```
+
+Windows 安装到当前用户的应用目录，支持开始菜单、桌面快捷方式和卸载。卸载时，在系统“设置 → 应用”中找到 LC Wireless。Linux 使用 `sudo apt remove lc-wireless`；macOS 将“应用程序”中的 LCWireless.app 移到废纸篓。安装包卸载不会删除用户目录中的配对文件、设置和任务结果。
+
+macOS 包未经 Developer ID 公证；Windows 安装包未做发布者代码签名，系统出现针对本应用的打开提示时按系统流程处理。
+
+### 便携版
+
 | 系统 | 软件包 | 打开方式 |
 | --- | --- | --- |
 | Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |

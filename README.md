@@ -21,16 +21,20 @@
 
 ### 电脑客户端下载
 
-四个平台使用同一版本源码，由 GitHub 编译打包，统一提供 ZIP。下载后右键解压，保留完整文件夹；签名工具已内置，无需另行下载，无需安装 Python 或 Rust，也无需登录 GitHub。
+四个平台同时提供**安装版与便携 ZIP**，均内置运行依赖和签名工具，无需另装 Python 或 Rust，也无需登录 GitHub。安装版按系统向导安装；便携版解压后保留完整文件夹并运行。
 
 `main` 分支构建成功后，由 [云端发布工作流](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/publish-from-run.yml) 直接获取构建产物、校验并上传到最新 Release；发布附件无需经过本地中转。
 
-| 电脑系统 | 完整客户端 |
-| --- | --- |
-| Windows x86_64 | [下载 ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64.zip) |
-| macOS Apple Silicon（M 系列） | [下载 ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.zip) |
-| macOS Intel | [下载 ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.zip) |
-| Linux x86_64 | [下载 ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.zip) |
+[安装版构建工作流](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build-installers.yml) 直接复用同一云端构建的便携产物，生成安装包并检查安装后的启动；安装版使用独立校验清单，保留原有 ZIP 和校验文件。
+
+| 电脑系统 | 安装版 | 便携版 |
+| --- | --- | --- |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64-setup.exe) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64.zip) |
+| macOS Apple Silicon（M 系列） | [DMG（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.dmg) | [ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.zip) |
+| macOS Intel | [DMG（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.dmg) | [ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.zip) |
+| Linux x86_64 | [.deb（Ubuntu 24.04+／兼容 Debian）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.deb) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.zip) |
+
+安装与卸载步骤见[电脑助手说明](docs/02-desktop.md)。Linux 安装包要求 glibc 2.39 或以上。
 
 [全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.1.0)。正式版通过各平台构建和启动检查，真实设备无线安装仍需验证。
 
