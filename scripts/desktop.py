@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 from ipa_sources import IPA_PRESETS, app_family, ipa_info, prepare_ipa, source_family
+from anisette_settings import default_anisette_server
 
 
 def resources():
@@ -209,7 +210,7 @@ class App:
         self.values = {key: tk.StringVar(value=value) for key, value in {
             'ipa': '', 'pairing_file': '', 'device_ip': '', 'port': '0', 'mode': 'upgrade',
             'bundle_id': '', 'team_id': '', 'email': last, 'password': '',
-            'anisette_server': 'ani.iloader.app', 'work_dir': str(Path.home() / 'LCWireless'),
+            'anisette_server': default_anisette_server(settings), 'work_dir': str(Path.home() / 'LCWireless'),
         }.items()}
         self.ipa_source = tk.StringVar(value='custom')
         self.source_details_visible = tk.BooleanVar(value=False)
@@ -260,6 +261,7 @@ class App:
         data = dict(self.settings)
         email = self.values['email'].get().strip()
         data.update(night_mode=self.night_mode.get(), saved_apple_ids=list(self.saved_apple_ids),
+                    anisette_server=self.values['anisette_server'].get().strip(),
                     last_apple_id=next((saved for saved in self.saved_apple_ids
                                        if saved.casefold() == email.casefold()), ''))
         fd, name = tempfile.mkstemp(prefix='.ui-settings-', dir=self.settings_path.parent)
@@ -595,6 +597,11 @@ class App:
             if not messagebox.askokcancel('确认无线安装', prompt):
                 return
         config['action'] = action
+        if action in ('login', 'install'):
+            try:
+                self.save_settings()
+            except OSError:
+                self.append('本次使用所填 Anisette 地址，但无法保存服务器偏好。')
         if action == 'inspect':
             config.pop('email', None)
             config.pop('password', None)
@@ -712,6 +719,10 @@ class App:
 
     def close(self):
         self.cancel()
+        try:
+            self.save_settings()
+        except OSError:
+            pass
         self.root.destroy()
 
 

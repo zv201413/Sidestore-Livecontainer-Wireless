@@ -78,15 +78,31 @@ pub fn get_anisette_provider(server: &str) -> Result<RemoteV3AnisetteProvider, R
     } else {
         server.to_string()
     };
+    let client_info = anisette_client_info(
+        &url,
+        std::env::var("ANISETTE_CLIENT_INFO").ok(),
+        std::env::var("ANISETTE_USER_AGENT").ok(),
+    );
     let anisette_provider = RemoteV3AnisetteProvider::default_provider()?
         .set_url(&url)
         .set_storage(Box::new(KeyringStorage::new(SERVICE_NAME.to_string())))
-        .set_client_info_override(Some(AnisetteClientInfo {
-            client_info:
-                std::env::var("ANISETTE_CLIENT_INFO").unwrap_or_else(|_| "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".to_string()),
-            user_agent: std::env::var("ANISETTE_USER_AGENT").unwrap_or_else(|_| "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0".to_string()),
-        }));
+        .set_client_info_override(client_info);
     Ok(anisette_provider)
+}
+
+fn anisette_client_info(
+    url: &str,
+    client_info: Option<String>,
+    user_agent: Option<String>,
+) -> Option<AnisetteClientInfo> {
+    let builtin = matches!(url.trim_end_matches('/'), "https://ani.iloader.app" | "http://ani.iloader.app");
+    if !builtin && client_info.is_none() && user_agent.is_none() {
+        return None;
+    }
+    Some(AnisetteClientInfo {
+        client_info: client_info.unwrap_or_else(|| "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".to_string()),
+        user_agent: user_agent.unwrap_or_else(|| "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0".to_string()),
+    })
 }
 
 pub async fn get_apple_account(
@@ -239,4 +255,24 @@ pub async fn get_sideloader(
         .storage(Box::new(KeyringStorage::new("iloader".to_string())))
         .machine_name("iloader".to_string())
         .build())
+}
+
+#[cfg(test)]
+mod application_identity_tests {
+    use super::*;
+
+    #[test]
+    fn custom_servers_supply_their_own_client_information() {
+        assert!(anisette_client_info("http://127.0.0.1:12336", None, None).is_none());
+        assert!(anisette_client_info("https://custom.example.invalid", None, None).is_none());
+        assert!(anisette_client_info("https://ani.iloader.app", None, None).is_some());
+    }
+
+    #[test]
+    fn explicit_client_information_is_preserved() {
+        let info = anisette_client_info("http://127.0.0.1:12336",
+                                       Some("custom-client".into()), Some("custom-agent".into())).unwrap();
+        assert_eq!(info.client_info, "custom-client");
+        assert_eq!(info.user_agent, "custom-agent");
+    }
 }

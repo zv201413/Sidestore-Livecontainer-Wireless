@@ -28,6 +28,7 @@ class MemoryCredentials:
 root = tk.Tk()
 temporary = tempfile.TemporaryDirectory()
 settings = Path(temporary.name) / 'settings.json'
+settings.write_text(json.dumps({'anisette_server': 'ani.iloader.app'}))
 credentials = MemoryCredentials()
 app = App(root, settings_path=settings, credential_store=credentials)
 root.update()
@@ -312,6 +313,7 @@ assert restored.night_mode.get()
 assert restored.log.cget('background') == '#1b1d21'
 assert restored.saved_apple_ids == ['user@example.com']
 assert restored.values['email'].get() == 'user@example.com'
+assert restored.values['anisette_server'].get() == 'ani.iloader.app'
 assert not restored.values['password'].get()
 restored.use_account()
 assert restored.values['password'].get() == 'saved-secret-for-offline-test'
