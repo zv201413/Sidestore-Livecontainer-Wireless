@@ -28,7 +28,7 @@ class MemoryCredentials:
 root = tk.Tk()
 temporary = tempfile.TemporaryDirectory()
 settings = Path(temporary.name) / 'settings.json'
-settings.write_text(json.dumps({'anisette_server': 'ani.iloader.app'}))
+settings.write_text(json.dumps({'anisette_server': 'ani.iloader.app'}), encoding='utf-8')
 credentials = MemoryCredentials()
 app = App(root, settings_path=settings, credential_store=credentials)
 app.values['work_dir'].set(str(Path(temporary.name) / 'work'))
@@ -59,7 +59,7 @@ root.update()
 assert app.night_mode.get()
 assert app.log.cget('background') == '#1b1d21'
 assert app.style.lookup('TEntry', 'fieldbackground') == '#1b1d21'
-assert json.loads(settings.read_text())['night_mode'] is True
+assert json.loads(settings.read_text(encoding='utf-8'))['night_mode'] is True
 assert app.connection_light.cget('background') == '#24262b'
 assert app.style.lookup('Install.TButton', 'background') == '#2584ff'
 app.install_button.configure(state='disabled')
@@ -166,7 +166,7 @@ assert imported.parent == Path(temporary.name) / 'work' / 'pairing'
 assert plistlib.loads(imported.read_bytes()) == record
 assert not app.pairing_dialog.winfo_exists()
 assert 'private' not in app.log.get('1.0', 'end')
-assert json.loads(settings.read_text())['last_pairing_file'] == str(imported)
+assert json.loads(settings.read_text(encoding='utf-8'))['last_pairing_file'] == str(imported)
 assert app.pairing_display.get() == imported.name
 
 app.pairing_menu.invoke('粘贴 XML…')
@@ -256,7 +256,7 @@ assert app.ui.entries['password'].cget('show') == '•'
 app.ui.save_account_button.invoke()
 assert app.saved_apple_ids == ['user@example.com']
 assert credentials.get('USER@example.com') == 'saved-secret-for-offline-test'
-assert 'saved-secret-for-offline-test' not in settings.read_text()
+assert 'saved-secret-for-offline-test' not in settings.read_text(encoding='utf-8')
 app.values['password'].set('replacement-secret')
 with patch.object(app, 'save_settings', side_effect=OSError('disk full')), patch('tkinter.messagebox.showerror'):
     app.ui.save_account_button.invoke()
@@ -265,10 +265,10 @@ app.values['email'].set('unavailable@example.com')
 with patch.object(credentials, 'set', side_effect=RuntimeError('store unavailable')), patch('tkinter.messagebox.showerror'):
     app.ui.save_account_button.invoke()
 assert app.saved_apple_ids == ['user@example.com']
-assert 'unavailable@example.com' not in settings.read_text()
+assert 'unavailable@example.com' not in settings.read_text(encoding='utf-8')
 app.night_button.invoke()
 app.night_button.invoke()
-assert json.loads(settings.read_text())['saved_apple_ids'] == ['user@example.com']
+assert json.loads(settings.read_text(encoding='utf-8'))['saved_apple_ids'] == ['user@example.com']
 app.values['email'].set('another@example.com')
 app.values['password'].set('stale-password')
 app.use_account()
@@ -360,8 +360,8 @@ app.pairing_editor.insert('1.0', plistlib.dumps(dict(record, UDID='SECONDDEVICE'
 app.pairing_save_button.invoke()
 tablet = Path(app.values['pairing_file'].get())
 assert app.pairing_display.get() == '测试平板'
-assert json.loads(settings.read_text())['saved_pairings'] == {str(imported): '', str(tablet): '测试平板'}
-assert 'SECONDDEVICE' not in settings.read_text() and 'private_key' not in settings.read_text()
+assert json.loads(settings.read_text(encoding='utf-8'))['saved_pairings'] == {str(imported): '', str(tablet): '测试平板'}
+assert 'SECONDDEVICE' not in settings.read_text(encoding='utf-8') and 'private_key' not in settings.read_text(encoding='utf-8')
 second_root = tk.Toplevel(root)
 restored = App(second_root, settings_path=settings, credential_store=credentials)
 restored.values['work_dir'].set(temporary.name)
@@ -383,12 +383,12 @@ restored.pairing_menu.invoke(imported.name)
 assert restored.values['pairing_file'].get() == str(imported)
 assert restored.pairing_display.get() == imported.name
 assert restored.connection_status.get() == '待检查'
-assert json.loads(settings.read_text())['last_pairing_file'] == str(imported)
+assert json.loads(settings.read_text(encoding='utf-8'))['last_pairing_file'] == str(imported)
 with patch.object(restored, 'save_settings', side_effect=OSError('disk full')):
     restored.pairing_menu.invoke('测试平板*')
 assert restored.pairing_display.get() == '测试平板'
 assert '无法保存配对列表' in restored.log.get('1.0', 'end')
-assert json.loads(settings.read_text())['last_pairing_file'] == str(imported)
+assert json.loads(settings.read_text(encoding='utf-8'))['last_pairing_file'] == str(imported)
 
 # Discover pre-upgrade files. A file removed while the menu is open must not change the selection.
 legacy = Path(temporary.name) / 'pairing' / 'RemotePairing-legacy.xml'
@@ -402,7 +402,7 @@ with patch('tkinter.messagebox.showerror') as error:
     restored.pairing_menu.invoke(imported.name)
 error.assert_called_once()
 assert restored.values['pairing_file'].get() == str(legacy)
-legacy.write_text('<plist><dict>')
+legacy.write_text('<plist><dict>', encoding='utf-8')
 assert restored.pairing_choices() == {str(tablet): '测试平板'}
 assert restored.night_mode.get()
 assert restored.log.cget('background') == '#1b1d21'
