@@ -21,8 +21,13 @@ inputs = root / 'build/inputs'
 inputs.mkdir(parents=True, exist_ok=True)
 shutil.copy2(signer, inputs / ('isidecli' + exe))
 
-collect = ['--collect-all', 'pymobiledevice3', '--collect-all', 'pmd_pytcp',
-           '--collect-all', 'pmd_net_addr', '--collect-all', 'asn1crypto']
+# pytun_pmd3 must be collected explicitly: on Windows it loads its bundled
+# wintun/bin/amd64/wintun.dll by path at import time, so PyInstaller's
+# dependency analysis does not see that DLL and the frozen worker fails
+# with PyInstallerImportError when the tunnel modules are first imported.
+collect = ['--collect-all', 'pymobiledevice3', '--collect-all', 'pytun_pmd3',
+           '--collect-all', 'pmd_pytcp', '--collect-all', 'pmd_net_addr',
+           '--collect-all', 'asn1crypto']
 common = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--paths', 'scripts']
 subprocess.run(common + ['--onefile', '--console', '--name', 'LCWirelessWorker',
                '--distpath', 'build/worker-dist', '--workpath', 'build/worker-build',
