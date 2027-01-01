@@ -1,34 +1,27 @@
-LC Wireless v1.2.0 采用分栏界面与统一应用图标，支持保存 Apple ID 与密码，自动下载 SideKite 最新正式版。四个平台同时提供安装版与便携 ZIP，均内置签名工具和运行依赖。
+LC Wireless v1.3.0 完善 Apple ID 登录兼容性、配对文件保存与账号输入操作。四个平台同时提供安装版与便携 ZIP，均内置签名工具和运行依赖，SideKite 继续动态下载官方最新正式版。
 
 ### 本次更新
 
-- 优先保留助手的 Anisette 地址；首次启动读取本机 iLoader 的自定义服务器配置，无有效配置时使用默认服务。自定义服务器采用其返回的客户端信息，可复用本机认证兼容服务，登录、安装和退出时保存地址。
-- 修正 GrandSlam 登录请求的应用身份：初始请求与密码证明请求使用 LC Wireless 的名称、Bundle ID 和 `capp`，并保持重新同步后的认证数据一致；针对初始请求返回 `-20970` 的兼容问题增加明确提示。参考 [isideload PR #41](https://github.com/nab138/isideload/pull/41)，真实账号登录仍需在用户电脑上验证。
-- “登录”改为立即验证 Apple ID 与开发者会话，显示成功、失败或需要验证码；登录无需 IPA、配对或设备地址，底部输入框支持登录双重验证。
-- 修复检查无线连接后密码被清空导致安装缺项的问题；缺项弹窗明确显示字段名称，官方 IPA 预设不要求手动选文件。
-- 修复最大化时内容区固定宽度造成的两侧大面积留白，内容区随窗口展开，输入框仍限制合理宽度。
-- 增加“显示密码”选项，默认隐藏，勾选后显示当前输入，取消后恢复隐藏。
-- 修复配对文件菜单展开后无法正常收起的问题，支持点击外部、Esc 和再次点击入口关闭。
-- 选择 LiveContainer＋SideStore 稳定版或 Nightly 时，覆盖更新选项统一显示“覆盖更新已有 SideStore+LC”，避免与单独 SideStore 混淆。
-- 左侧集中显示账号与管理入口，右侧显示设备连接、安装应用和日志；输入框限制宽度，移除重复的常驻操作提示，官方下载来源默认折叠。
-- 支持保存、选择和删除账号与密码，密码使用系统凭据存储；选择账号载入凭据，保存与载入不代表认证成功，签名安装可能再次要求认证。
-- 使用统一蓝色无线设备图标，接入窗口、Windows 程序与安装包、macOS 应用包和 Linux 应用菜单。
-- IPA 版本按钮采用较小的常规字体与紧凑边距，统一为两行文字，按文字长度分配宽度；在最小窗口下完整显示六个入口。
-- 增加 SideKite（最新版）入口，每次安装时查询官方最新正式发布的 IPA 附件，不固定版本号或文件名，实际版本与附件名称显示在日志中。
-- 支持识别、检查、首次签名安装与覆盖更新 SideKite；切换 LC、SideStore 与 SideKite 时清空旧目标身份。
-- 最新发布查询失败、缺少 IPA 或存在多个 IPA 无法自动确定时，停止并提示重试或手动输入官方 IPA 直链，避免回退到旧版本。
-- 增加 Windows 安装向导（快捷方式与卸载）、Linux .deb（应用菜单与系统包管理）和 macOS DMG（拖入“应用程序”安装）。安装版直接复用同一云端构建的便携客户端，保留原有 ZIP 及校验文件，并提供独立安装版校验清单。
+- 移植 [iLoader 2.4.9](https://github.com/nab138/iloader/releases/tag/v2.4.9) 所用的 GrandSlam 请求头修复，保留 Anisette 重新同步后的认证数据；内置签名工具更新为 `isidecli 0.2.0-lc.2`。
+- 兼容自定义 Anisette 服务返回的客户端系统名称；仅对返回 HTTP 503 的初始请求进行有限重试，日志显示等待时间与失败阶段。
+- 登录验证通过 Apple 账号与开发者会话后即可完成，不依赖姓名信息，也不替换已有会话凭据。修复中文日志编码问题，清理颜色控制码和原始错误 JSON，隐藏签名工具回显的账号与密码。
+- 初始请求、密码证明、开发者会话和双重验证后的失败分别显示具体阶段，任务结束后保留最终错误，新任务清除上一任务的错误状态。
+- 粘贴 XML 后保存配对记录与上次选择；下次打开恢复有效文件，可在“选择 / 管理”中切换已保存的 XML，并发现旧版本保存在结果目录中的记录。
+- 增加可选配对备注，用易识别的名称显示设备；失效、损坏或超过大小限制的文件不会破坏菜单，保存和重新读取均检查 1 MB 限制。
+- Apple ID 与密码输入框支持 Ctrl+A 全选，密码框获得焦点时自动全选，便于直接替换；选中密码不会导出到 X11 PRIMARY 剪贴板。
 
-保留 SideStore 与 LiveContainer＋SideStore 的稳定版／Nightly 入口、本地 IPA 导入、夜间模式、XML 配对管理与无线连接信号灯。四个平台由同一版本源码构建，附件在云端校验后直接上传 Release。
+保留分栏界面、统一图标、显示密码、系统凭据存储、最大化布局与配对菜单收起修复；支持 SideStore 与 LiveContainer＋SideStore 的稳定版／Nightly、SideKite 最新版及本地 IPA 导入。四个平台由同一版本源码构建，附件在云端校验后直接上传 Release。
+
+Linux 本地测试包已由用户确认 Apple ID 登录成功。本次云端构建检查四个平台的源码、界面、打包和启动；各平台真实账号、设备安装及续签仍以实际使用结果为准。
 
 ### 安装版下载
 
 | 平台 | 安装包 | 校验清单 |
 | --- | --- | --- |
-| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64-setup.exe) | [SHA256SUMS-installers-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-windows-x86_64.txt) |
-| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.dmg) | [SHA256SUMS-installers-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-macos-arm64.txt) |
-| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.dmg) | [SHA256SUMS-installers-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-macos-x86_64.txt) |
-| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.deb) | [SHA256SUMS-installers-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-linux-x86_64.txt) |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-windows-x86_64-setup.exe) | [SHA256SUMS-installers-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-installers-windows-x86_64.txt) |
+| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-arm64.dmg) | [SHA256SUMS-installers-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-installers-macos-arm64.txt) |
+| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-x86_64.dmg) | [SHA256SUMS-installers-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-installers-macos-x86_64.txt) |
+| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-linux-x86_64.deb) | [SHA256SUMS-installers-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-installers-linux-x86_64.txt) |
 
 安装与卸载步骤见 [电脑助手说明](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/blob/main/docs/02-desktop.md)。Linux 安装包要求 glibc 2.39 或以上。
 
@@ -36,10 +29,10 @@ LC Wireless v1.2.0 采用分栏界面与统一应用图标，支持保存 Apple 
 
 | 平台 | 完整客户端（内置签名工具） | 校验清单 |
 | --- | --- | --- |
-| Windows x86_64 | [LCWireless-windows-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64.zip) | [SHA256SUMS-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-windows-x86_64.txt) |
-| macOS Apple Silicon（M 系列） | [LCWireless-macos-arm64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.zip) | [SHA256SUMS-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-macos-arm64.txt) |
-| macOS Intel | [LCWireless-macos-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.zip) | [SHA256SUMS-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-macos-x86_64.txt) |
-| Linux x86_64 | [LCWireless-linux-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.zip) | [SHA256SUMS-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-linux-x86_64.txt) |
+| Windows x86_64 | [LCWireless-windows-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-windows-x86_64.zip) | [SHA256SUMS-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-windows-x86_64.txt) |
+| macOS Apple Silicon（M 系列） | [LCWireless-macos-arm64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-arm64.zip) | [SHA256SUMS-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-macos-arm64.txt) |
+| macOS Intel | [LCWireless-macos-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-x86_64.zip) | [SHA256SUMS-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-macos-x86_64.txt) |
+| Linux x86_64 | [LCWireless-linux-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-linux-x86_64.zip) | [SHA256SUMS-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/SHA256SUMS-linux-x86_64.txt) |
 
 ---
 

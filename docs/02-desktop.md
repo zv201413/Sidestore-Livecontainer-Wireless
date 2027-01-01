@@ -4,7 +4,7 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 ## 下载与打开
 
-从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.2.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
+从 [全平台正式版下载页](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.3.0) 选择完整客户端和对应的 `SHA256SUMS-平台.txt`，无需登录 GitHub。四个平台由同一版本源码构建，包含相同的一键安装界面。
 
 ### 安装版
 
@@ -12,10 +12,10 @@ LC Wireless 把设备检查、电脑签名、无线连接和安装放在一个�
 
 | 系统 | 安装包 | 安装与打开 |
 | --- | --- | --- |
-| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64-setup.exe) | 双击并按向导安装，从开始菜单或桌面快捷方式打开 |
-| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.dmg) | 打开镜像，将 LCWireless.app 拖入“应用程序”，弹出镜像后从“应用程序”打开 |
-| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.dmg) | 同上，选择 Intel 包 |
-| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.deb) | 用软件安装器打开，或执行下面的终端命令；安装后从应用菜单打开 LC Wireless |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-windows-x86_64-setup.exe) | 双击并按向导安装，从开始菜单或桌面快捷方式打开 |
+| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-arm64.dmg) | 打开镜像，将 LCWireless.app 拖入“应用程序”，弹出镜像后从“应用程序”打开 |
+| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-x86_64.dmg) | 同上，选择 Intel 包 |
+| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-linux-x86_64.deb) | 用软件安装器打开，或执行下面的终端命令；安装后从应用菜单打开 LC Wireless |
 
 Linux 要求 glibc 2.39 或以上。在下载目录执行：
 
@@ -31,10 +31,10 @@ macOS 包未经 Developer ID 公证；Windows 安装包未做发布者代码签�
 
 | 系统 | 软件包 | 打开方式 |
 | --- | --- | --- |
-| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |
-| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
-| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.zip) | 解压后打开 LCWireless.app |
-| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.zip) | 同上，使用 Intel 包 |
+| Linux x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-linux-x86_64.zip) | 解压后运行 LCWireless/LCWireless |
+| Windows x86_64 | [下载完整包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-windows-x86_64.zip) | 解压后双击 LCWireless/LCWireless.exe |
+| macOS Apple Silicon | [下载 ARM 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-arm64.zip) | 解压后打开 LCWireless.app |
+| macOS Intel | [下载 Intel 包](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-x86_64.zip) | 同上，使用 Intel 包 |
 
 保留完整文件夹或 .app。运行依赖、后台程序和签名工具已包含，无需自己编译 Rust 或配置 Python。macOS 包未经 Developer ID 公证；按系统「隐私与安全性」提供的针对本应用的打开操作处理。
 
@@ -63,6 +63,7 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 1. 在左侧填写 Apple ID 与账户密码，点击 **保存账号与密码**。
    密码默认隐藏；勾选标题右侧的 **显示密码** 可查看当前输入，取消勾选后恢复隐藏。
+   两个输入框支持 **Ctrl+A** 全选；密码框获得焦点时自动全选，可直接输入或粘贴新密码。修改后重新保存，才能更新系统凭据存储中的密码。
 2. 在已保存的账号列表中选择账号，软件将账号与密码载入输入框；也可以直接输入新的账号与密码。
 3. 点击 **登录**，软件立即联系 Apple 验证账号和开发者会话。左侧显示 **登录中…**、**需要验证码**、**登录成功**或**登录失败**；需要验证码时，在窗口底部输入并点击 **发送**，失败原因见日志。登录不要求 IPA、配对文件或设备地址，也不会签名或安装应用。
 4. 修改账号、密码或 Anisette 服务地址后，登录状态恢复为 **未登录**，需要重新验证。签名安装会建立所需认证会话，可能再次要求验证码。
@@ -70,7 +71,9 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 检查无线连接与安装均保留密码输入。选择“SideKite（最新版）”等官方预设后，不需要再手动选择 IPA；缺少必填内容时，弹窗明确列出字段，例如“请填写或选择：账户密码。”
 
-如果日志同时显示 `GrandSlam error during initial login request` 和 `-20970`，错误发生在密码校验前，不能仅凭“账户信息输入不正确”的服务端文字认定密码错误。此版本使用助手自身的应用身份，并保持认证数据重新同步后的一致性；参考 [上游同类问题](https://github.com/nab138/iloader/issues/1648) 与 [修复讨论](https://github.com/nab138/isideload/pull/41)。更新完整客户端后重试，保留具体错误代码和发生阶段用于排查。
+登录日志会显示签名工具版本。当前版本为 `isidecli 0.2.0-lc.2`，包含 [iLoader 2.4.9](https://github.com/nab138/iloader/releases/tag/v2.4.9) 所用的 GrandSlam 请求头修复。如果仍收到 `-20970`，请按[失败阶段排查](04-troubleshooting.md)。首次请求失败时还没有校验密码。
+
+如果首次登录请求返回 **HTTP 503**，助手会等待后重试初始请求，最多两次。若仍失败，请按 [GrandSlam 503 排查步骤](04-troubleshooting.md#apple-初始登录请求返回-http-503) 检查网络、代理和 Anisette 客户端信息。
 
 账号列表与夜间模式记录在用户目录的 `LCWireless/ui-settings.json`。密码通过系统凭据存储保存：Windows 凭据管理器、macOS 钥匙串或 Linux Secret Service。设置文件不写入密码；系统凭据存储不可用或被锁定时，软件会提示解锁后重试。凭据属于当前电脑，复制便携 ZIP 不会同时迁移密码。
 
@@ -115,6 +118,8 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 **Remote Pairing 文件**右侧的 **选择 / 管理 ▾** 菜单集中提供 **选择配对文件…**、**粘贴 XML…**、**导出 XML…** 和 **复制 XML**。
 
 已有 XML 文本时，在菜单中点击 **粘贴 XML…**，直接粘贴完整内容，或点击 **从剪贴板粘贴**，再点 **保存并使用**。剪贴板已有 XML 时，弹窗会自动填入。软件会验证配对字段，自动保存到“备份与结果目录”下的 `pairing/`，并选用新文件，无需自己新建文件。格式无效时会在弹窗提示，原配对文件选择保持不变；取消不会保存。粘贴弹窗同样支持夜间模式。
+
+可以填写不超过 40 个字符的单行 **配对备注**。保存后，主界面显示备注，菜单中的“已保存的 XML”列出备注与文件名，并标记当前使用的记录。下次打开恢复上次选择的有效文件；文件失效时需重新选择或粘贴。菜单也会发现旧版本在当前结果目录的 `pairing/` 中保存的有效 `RemotePairing-*.xml`。选择另一条记录后，重新检查设备连接。
 
 选择有效的 **Remote Pairing 文件** 后，在菜单中点击 **导出 XML…** 保存为 `.xml` 或 `.plist`，保存成功后软件自动选用新文件；原文件保留。也可点击 **复制 XML**，将完整内容粘贴到文本编辑器并保存为 UTF-8 文件。无需连接设备或填写 Apple 账号。
 

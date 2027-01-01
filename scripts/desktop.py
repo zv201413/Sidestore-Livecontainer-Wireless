@@ -8,6 +8,7 @@ import platform
 import os
 from pathlib import Path
 import queue
+import re
 import signal
 import subprocess
 import sys
@@ -39,7 +40,8 @@ def worker_command():
 
 
 def emit(event, **data):
-    print(json.dumps({'event': event, **data}, ensure_ascii=False), flush=True)
+    # The worker's pipe can use a legacy encoding even when the GUI reads UTF-8.
+    print(json.dumps({'event': event, **data}), flush=True)
 
 
 def worker():
@@ -95,10 +97,7 @@ def worker():
     command = [str(tool), '-L', 'warn', 'sign', config['ipa'], '--output', str(app),
                '--udid', record['UDID'], '--device-name', 'My iPad', '--register-device',
                '--anisette-server', config['anisette_server']]
-    code = subprocess.run(command, env=env, stdin=sys.stdin).returncode
-    env.pop('APPLE_PASSWORD', None)
-    if code:
-        raise RuntimeError('Signing failed. Check the Apple account, 2FA and Anisette connection; nothing was installed.')
+    run_signer(command, env, verify_only=False)
     emit('stage', text='2/4 核对签名 Team、Bundle ID、设备描述文件和有效期。')
     if mode == 'first-install':
         bundle_id, team_id = wireless.signed_identity(app)
@@ -126,27 +125,70 @@ def authenticate(config):
     if not tool.is_file():
         raise ValueError('Missing compiled signer. Download the full desktop package.')
     env = os.environ.copy()
-    password = config.pop('password')
-    env.update(APPLE_ID=config['email'], APPLE_PASSWORD=password)
+    env.update(APPLE_ID=config['email'], APPLE_PASSWORD=config.pop('password'))
     emit('stage', text='正在验证 Apple ID；需要双重验证时，请在下方输入验证码并发送。')
     command = [str(tool), '-L', 'warn', 'auth', 'login', '--verify-only',
                '--anisette-server', config['anisette_server']]
+    run_signer(command, env, verify_only=True)
+
+
+def run_signer(command, env, *, verify_only):
+    """Stream signer diagnostics without replaying a login, 2FA challenge or signing job."""
+    env['NO_COLOR'] = '1'
+    env.pop('DEBUG_SENSITIVE', None)
     process = subprocess.Popen(command, env=env, stdin=sys.stdin, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
-    env.pop('APPLE_PASSWORD', None)
-    initial_error = False
+    password = env.pop('APPLE_PASSWORD')
+    email = env.pop('APPLE_ID')
+    phase = None
+    rejected = False
+    unavailable = False
+    challenge_seen = False
     for line in process.stdout:
-        if 'GrandSlam error during initial login request' in line:
-            initial_error = True
-        if initial_error and '-20970' in line:
-            emit('auth_output', text='Apple 在初始登录请求中返回 -20970，此时尚未校验密码；请检查客户端认证兼容性和账号标识。')
+        line = re.sub(r'[\x1b␛]\[[0-9;]*m', '', line.rstrip('\r\n'))
+        retry = re.search(r'GrandSlam init HTTP 503, retrying in (\d+)s \((\d+/\d+)\)', line)
+        if retry:
+            emit('stage', text=f'Apple 初始登录请求收到 HTTP 503，{retry[1]} 秒后重试（{retry[2]}）。')
+            continue
+        if 'initial login request' in line:
+            phase = '初始登录请求'
+        elif 'proof login request' in line:
+            phase = '密码证明请求'
+        elif 'app token request' in line:
+            phase = '开发者会话请求'
+        if 'Failed to login again' in line:
+            challenge_seen = True
+        if phase == '初始登录请求' and 'HTTP status server error (503' in line:
+            unavailable = True
+        if re.search(r'\bAuth error -20970\b', line):
+            rejected = True
+            continue
         if 'Enter the 2FA code sent to' in line or 'most recently attempted 2FA Method failed' in line:
-            emit('auth_challenge', text='需要 Apple 双重验证码，请在下方输入并发送。')
-        emit('auth_output', text=line.rstrip().replace(password, '[密码已隐藏]') if password else line.rstrip())
+            challenge_seen = True
+            emit('auth_challenge' if verify_only else 'stage', text='需要 Apple 双重验证码，请在下方输入并发送。')
+        if password:
+            line = line.replace(password, '[密码已隐藏]')
+        if email:
+            line = line.replace(email, '[账号已隐藏]')
+        emit('auth_output', text=line)
     success = process.wait() == 0
-    emit('authentication', success=success)
+    if verify_only:
+        emit('authentication', success=success)
     if not success:
-        raise RuntimeError('Apple 认证未通过；请查看上方账号、双重验证或网络错误。')
+        if rejected:
+            if phase == '初始登录请求' and not challenge_seen:
+                raise RuntimeError('Apple 初始登录请求返回 -20970，尚未校验密码。请核对 Apple ID 和签名工具版本。')
+            if challenge_seen and phase in ('初始登录请求', '密码证明请求'):
+                phase = '双重验证后重新登录的' + phase
+            raise RuntimeError(f'Apple {phase or "认证"}返回 -20970，请核对账号和登录阶段。')
+        if unavailable:
+            phase = '双重验证后重新登录' if challenge_seen else '初始登录请求'
+            detail = '' if challenge_seen else '，尚未校验密码'
+            raise RuntimeError(f'Apple {phase}收到 HTTP 503{detail}。请稍后重试。'
+                               '若持续出现，请检查网络、代理和 Anisette 客户端信息。')
+        if verify_only:
+            raise RuntimeError('Apple 认证未通过；请查看上方账号、双重验证或网络错误。')
+        raise RuntimeError('电脑签名失败，尚未安装应用。请查看上方错误。')
 
 
 def upgrade_identity(apps, bundle_id=None, team_id=None):
@@ -165,6 +207,18 @@ def upgrade_identity(apps, bundle_id=None, team_id=None):
     return app['bundle_id'], old_team or team_id
 
 
+def valid_saved_pairing(path):
+    from wifi_connection import load_record
+    try:
+        file = Path(path)
+        if not file.is_file() or file.is_symlink():
+            return False
+        load_record(file)
+    except (OSError, ValueError, TypeError):
+        return False
+    return True
+
+
 class App:
     def __init__(self, root, settings_path=None, credential_store=None):
         import tkinter as tk
@@ -175,6 +229,7 @@ class App:
         self.messages = queue.Queue()
         self.process = None
         self.active_action = None
+        self.task_error = None
         self.login_status = tk.StringVar(value='未登录')
         self.connection_target = None
         self.pairing_dialog = None
@@ -186,6 +241,16 @@ class App:
         except (OSError, ValueError):
             settings = {}
         self.settings = settings
+        saved = settings.get('saved_pairings')
+        self.saved_pairings = {}
+        if isinstance(saved, dict):
+            for path, name in saved.items():
+                if (Path(path).is_absolute() and Path(path).match('RemotePairing-*.xml')
+                        and isinstance(name, str) and name.isprintable()):
+                    self.saved_pairings[path] = name
+        pairing = settings.get('last_pairing_file')
+        if not isinstance(pairing, str) or pairing not in self.saved_pairings or not valid_saved_pairing(pairing):
+            pairing = ''
         raw_ids = settings.get('saved_apple_ids', [])
         self.saved_apple_ids = []
         if isinstance(raw_ids, list):
@@ -208,7 +273,7 @@ class App:
         root.title('LC Wireless · 无线安装助手')
         root.geometry('1200x850')
         self.values = {key: tk.StringVar(value=value) for key, value in {
-            'ipa': '', 'pairing_file': '', 'device_ip': '', 'port': '0', 'mode': 'upgrade',
+            'ipa': '', 'pairing_file': pairing, 'device_ip': '', 'port': '0', 'mode': 'upgrade',
             'bundle_id': '', 'team_id': '', 'email': last, 'password': '',
             'anisette_server': default_anisette_server(settings), 'work_dir': str(Path.home() / 'LCWireless'),
         }.items()}
@@ -260,7 +325,10 @@ class App:
         self.settings_path.parent.mkdir(parents=True, exist_ok=True)
         data = dict(self.settings)
         email = self.values['email'].get().strip()
+        pairing = self.values['pairing_file'].get()
         data.update(night_mode=self.night_mode.get(), saved_apple_ids=list(self.saved_apple_ids),
+                    saved_pairings=dict(self.saved_pairings),
+                    last_pairing_file=pairing if pairing in self.saved_pairings else '',
                     anisette_server=self.values['anisette_server'].get().strip(),
                     last_apple_id=next((saved for saved in self.saved_apple_ids
                                        if saved.casefold() == email.casefold()), ''))
@@ -372,6 +440,35 @@ class App:
         self.apply_theme()
         self.append('已删除保存的账号与密码。')
 
+    def pairing_choices(self):
+        # Older versions saved the XML in the work directory without indexing it.
+        choices = dict(self.saved_pairings)
+        directory = self.values['work_dir'].get().strip()
+        if directory:
+            try:
+                for file in (Path(directory).absolute() / 'pairing').glob('RemotePairing-*.xml'):
+                    choices.setdefault(str(file), '')
+            except (OSError, ValueError):
+                pass
+        return {path: name for path, name in choices.items() if valid_saved_pairing(path)}
+
+    def use_saved_pairing(self, path):
+        from tkinter import messagebox
+        if self.task_running():
+            return
+        if not valid_saved_pairing(path):
+            messagebox.showerror('无法使用配对文件', '文件已失效或无法读取，请重新选择或粘贴 XML。', parent=self.root)
+            return
+        self.remember_pairing(path, self.saved_pairings.get(path, ''))
+
+    def remember_pairing(self, path, name):
+        self.saved_pairings[path] = name
+        self.values['pairing_file'].set(path)
+        try:
+            self.save_settings()
+        except OSError:
+            self.append('已选用配对文件，但无法保存配对列表和选择。请检查设置目录权限。')
+
     def pairing_source(self):
         source = self.values['pairing_file'].get().strip()
         if not source:
@@ -423,7 +520,12 @@ class App:
         body = ttk.Frame(dialog, padding=16)
         body.pack(fill='both', expand=True)
         ttk.Label(body, text='粘贴本设备的完整 Remote Pairing XML，点击“保存并使用”即可。').pack(anchor='w')
-        ttk.Label(body, text='软件会验证内容、自动保存到本机并选用，无需手动新建文件。').pack(anchor='w', pady=(4, 12))
+        ttk.Label(body, text='下次打开时会恢复上次选择，也可以在“选择 / 管理”中切换。').pack(anchor='w', pady=(4, 12))
+        row = ttk.Frame(body)
+        row.pack(fill='x', pady=(0, 10))
+        ttk.Label(row, text='配对备注（可选）').pack(side='left', padx=(0, 8))
+        self.pairing_name = tk.StringVar()
+        ttk.Entry(row, textvariable=self.pairing_name, style='Advanced.TEntry').pack(side='left', fill='x', expand=True)
         self.pairing_error = tk.StringVar()
         controls = ttk.Frame(body)
         controls.pack(side='bottom', fill='x', pady=(12, 0))
@@ -467,6 +569,9 @@ class App:
     def save_pasted_pairing(self):
         from wifi_connection import import_record_xml
         try:
+            name = self.pairing_name.get().strip()
+            if len(name) > 40 or not name.isprintable():
+                raise ValueError('配对备注请使用不超过 40 个字符的单行文字。')
             directory = self.values['work_dir'].get().strip()
             if not directory:
                 raise ValueError('请在高级选项中填写“备份与结果目录”。')
@@ -474,8 +579,8 @@ class App:
         except (OSError, ValueError, TypeError) as exc:
             self.pairing_error.set(str(exc))
             return
-        self.values['pairing_file'].set(str(output))
-        self.append('已保存并选用粘贴的 XML 配对文件：' + str(output))
+        self.append('已保存 XML 配对文件，可在“选择 / 管理”中再次选用。')
+        self.remember_pairing(str(output), name)
         self.pairing_dialog.destroy()
 
     def current_connection_target(self):
@@ -612,6 +717,7 @@ class App:
         self.process.stdin.write(json.dumps(config) + '\n')
         self.process.stdin.flush()
         self.active_action = action
+        self.task_error = None
         if action == 'login':
             self.login_status.set('登录中…')
         else:
@@ -637,11 +743,11 @@ class App:
                             continue
                         if value or self.login_status.get() != '登录成功':
                             self.login_status.set('登录失败')
-                            self.status.set('Apple 登录未完成，请查看日志中的账号、验证码或网络错误。')
+                            self.status.set(self.task_error or 'Apple 登录未完成，请查看日志。')
                         continue
                     if value:
                         self.set_connection(False, '任务失败')
-                        self.status.set('任务未完成，请查看日志；如已开始安装，先检查设备版本。')
+                        self.status.set(self.task_error or '任务未完成，请查看日志。如已开始安装，先检查设备版本。')
                     elif '已完成' not in self.status.get():
                         self.status.set('无线检查完成，请核对原应用和签名 Team。')
                     continue
@@ -650,12 +756,18 @@ class App:
                 except ValueError:
                     self.append(value)
                     continue
-                if event.get('event') == 'authentication':
+                if event.get('event') == 'error':
+                    message = event['text'].removeprefix('RuntimeError: ')
+                    if self.active_action == 'login' or message.startswith('Apple '):
+                        self.task_error = message
+                    self.append(message)
+                elif event.get('event') == 'authentication':
                     success = event.get('success') is True
                     text = '登录成功' if success else '登录失败'
                     self.login_status.set(text)
                     self.status.set('Apple ID ' + text)
-                    self.append('Apple ID ' + text + ('，已通过账号认证与开发者会话检查。' if success else '，请查看上方错误。'))
+                    if success:
+                        self.append('Apple ID 登录成功，已通过账号认证与开发者会话检查。')
                 elif event.get('event') == 'auth_challenge':
                     self.login_status.set('需要验证码')
                     self.status.set(event['text'])
@@ -736,7 +848,6 @@ if __name__ == '__main__':
     else:
         import tkinter as tk
         root = tk.Tk(className='LCWireless')
-        app = App(root)
         if os.environ.get('LC_WIRELESS_SMOKE') == '1':
             from saved_credentials import CredentialStore
             backend = CredentialStore()._backend()
@@ -747,6 +858,7 @@ if __name__ == '__main__':
             import tempfile
             from wifi_connection import load_record
             with tempfile.TemporaryDirectory() as directory:
+                app = App(root, settings_path=Path(directory) / 'ui-settings.json')
                 app.night_mode.set(True)
                 app.apply_theme()
                 app.values['work_dir'].set(directory)
@@ -759,4 +871,6 @@ if __name__ == '__main__':
                 assert load_record(app.values['pairing_file'].get()) == fixture
                 assert not app.pairing_dialog.winfo_exists()
             root.after(400, root.destroy)
+        else:
+            app = App(root)
         root.mainloop()

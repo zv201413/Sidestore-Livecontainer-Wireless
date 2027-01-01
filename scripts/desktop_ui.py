@@ -250,6 +250,12 @@ class DesktopUI:
         return frame
 
     def account_panel(self, parent):
+        def select_all(event):
+            # Tk maps Ctrl+A to the start of the line on X11 and macOS.
+            event.widget.selection_range(0, 'end')
+            event.widget.icursor('end')
+            return 'break'
+
         app = self.app
         panel = self.panel(parent)
         panel.pack(fill='x')
@@ -291,6 +297,12 @@ class DesktopUI:
                 self.show_password_button.pack(side='right')
             entry = self.entry(frame, variable=app.values[key], width=24,
                                show='•' if key == 'password' else '')
+            entry.entry.bind('<Control-a>', select_all)
+            entry.entry.bind('<Control-Lock-A>', select_all)
+            if key == 'password':
+                # Replacing an existing password should not copy it to X11 PRIMARY.
+                entry.entry.configure(exportselection=False)
+                entry.entry.bind('<FocusIn>', select_all)
             entry.pack(fill='x', pady=(0, 12))
             self.entries[key] = entry.entry
         self.save_account_button = self.button(frame, text='保存账号与密码', command=app.save_account)
@@ -327,18 +339,22 @@ class DesktopUI:
         self.label(fields, '设备 Wi-Fi 地址', muted=True).grid(row=0, column=1, sticky='w', padx=(16, 0), pady=(0, 5))
         pairing = ttk.Frame(fields, style='Card.TFrame')
         pairing.grid(row=1, column=0, sticky='w')
-        app.pairing_display = tk.StringVar(value='选择本设备配对文件')
+        app.pairing_display = tk.StringVar()
         pairing_field = self.entry(pairing, variable=app.pairing_display, state='readonly', width=20)
         pairing_field.pack(side='left')
         self.pairing_entry = pairing_field.entry
-        app.pairing_menu = tk.Menu(self.root, tearoff=False)
+        app.pairing_menu = tk.Menu(self.root, tearoff=False, postcommand=self.refresh_saved_pairings)
         for label, command in [('选择配对文件…', lambda: app.browse('pairing_file', 'file')),
                                ('粘贴 XML…', app.paste_pairing_xml),
                                ('导出 XML…', app.export_pairing_xml), ('复制 XML', app.copy_pairing_xml)]:
             app.pairing_menu.add_command(label=label, command=command)
+        app.pairing_menu.add_separator()
+        app.pairing_menu.add_command(label='已保存的 XML', state='disabled')
+        self.pairing_heading = app.pairing_menu.index('end')
         app.pairing_button = self.button(pairing, text='选择 / 管理 ▾', command=self.open_device_pairing_menu)
         app.pairing_button.pack(side='right', padx=(8, 0))
         app.values['pairing_file'].trace_add('write', self.pairing_changed)
+        self.pairing_changed()
         device_field = self.entry(fields, variable=app.values['device_ip'], width=20)
         device_field.grid(row=1, column=1, sticky='w', padx=(16, 0))
         self.device_entry = device_field.entry
@@ -351,7 +367,21 @@ class DesktopUI:
 
     def pairing_changed(self, *_):
         value = self.app.values['pairing_file'].get().strip()
-        self.app.pairing_display.set(Path(value).name if value else '选择本设备配对文件')
+        name = self.app.saved_pairings.get(value) or Path(value).name
+        self.app.pairing_display.set(name if value else '选择本设备配对文件')
+
+    def refresh_saved_pairings(self):
+        app = self.app
+        menu = app.pairing_menu
+        menu.delete(self.pairing_heading + 1, 'end')
+        choices = app.pairing_choices()
+        menu.entryconfigure(self.pairing_heading, label='已保存的 XML' if choices else '暂无已保存的 XML')
+        current = app.values['pairing_file'].get()
+        for path, name in choices.items():
+            filename = Path(path).name
+            label = f'{name}（{filename}）' if name else filename
+            menu.add_command(label=label, accelerator='当前使用' if path == current else '',
+                             command=lambda p=path: app.use_saved_pairing(p))
 
     def open_pairing_menu(self):
         self.show_pairing_menu(self.manage_pairing_button)
@@ -549,8 +579,9 @@ class DesktopUI:
         self.account_list.configure(state='disabled' if busy else 'normal')
         for widget in (app.cancel_button, self.otp_entry, self.send_button):
             widget.configure(state='normal' if busy else 'disabled')
-        for index in range(4):
-            app.pairing_menu.entryconfigure(index, state='disabled' if busy else 'normal')
+        for index in range(app.pairing_menu.index('end') + 1):
+            if index != self.pairing_heading and app.pairing_menu.type(index) == 'command':
+                app.pairing_menu.entryconfigure(index, state='disabled' if busy else 'normal')
         self.account_buttons()
 
     def apply_theme(self):

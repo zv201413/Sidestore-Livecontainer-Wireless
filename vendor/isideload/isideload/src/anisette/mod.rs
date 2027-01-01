@@ -30,6 +30,19 @@ pub struct AnisetteData {
 
 // Some headers don't seem to be required. I guess not including them is technically more efficient soooo
 impl AnisetteData {
+    #[cfg(all(test, not(feature = "wasm")))]
+    pub(crate) fn fixture(marker: &str) -> Self {
+        Self {
+            machine_id: "test-machine".into(),
+            one_time_password: marker.into(),
+            routing_info: String::new(),
+            _device_description: String::new(),
+            device_unique_identifier: "test-device".into(),
+            _local_user_id: String::new(),
+            generated_at: SystemTime::now(),
+        }
+    }
+
     pub fn get_headers(&self) -> HashMap<String, String> {
         //let dt: DateTime<Utc> = Utc::now().round_subsecs(0);
 

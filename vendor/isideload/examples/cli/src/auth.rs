@@ -69,6 +69,9 @@ pub async fn run_auth_command(args: &AuthArgs) -> Result<(), Report> {
     let storage = KeyringStorage::new(SERVICE_NAME.to_string());
     match &args.action {
         AuthAction::Login(login_args) => {
+            if login_args.verify_only {
+                println!("isidecli {}", env!("CARGO_PKG_VERSION"));
+            }
             let mut account = get_apple_account(
                 &login_args.email,
                 &login_args.password,
@@ -76,11 +79,14 @@ pub async fn run_auth_command(args: &AuthArgs) -> Result<(), Report> {
             )
             .await?;
             let dev_session = DeveloperSession::from_account(&mut account).await?;
-            if !login_args.verify_only {
-                storage.store(ADSID_KEY, &dev_session.adsid)?;
-                storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
-                storage.store(APPLE_ID_KEY, &login_args.email)?;
+            if login_args.verify_only {
+                // Verification does not depend on profile names or a saved session.
+                println!("Apple ID and developer session verified.");
+                return Ok(());
             }
+            storage.store(ADSID_KEY, &dev_session.adsid)?;
+            storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
+            storage.store(APPLE_ID_KEY, &login_args.email)?;
             let (first_name, last_name) = account.get_name()?;
             println!("Sucessfully logged in as {} {}", first_name, last_name);
         }

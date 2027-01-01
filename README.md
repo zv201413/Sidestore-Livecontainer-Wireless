@@ -15,6 +15,8 @@
 
 界面采用左右分栏：左侧保存、选择和删除 Apple ID 与密码，右侧集中显示设备连接、应用版本和安装操作。密码使用系统凭据存储；选择账号载入凭据，点击“登录”即验证 Apple ID 并显示成功、失败或需要验证码。登录不要求 IPA、配对文件或设备地址；签名时可能再次要求认证。官方下载来源默认折叠，可按需查看或修改。程序和安装版使用统一的无线设备图标。
 
+v1.3.0 更新登录认证请求与错误提示，支持保存配对 XML、备注和上次选择，并在菜单中切换记录。账号输入框支持 Ctrl+A 全选，密码框获得焦点时自动全选，便于替换输入。
+
 - [无线安装指南：电脑助手与官方设备端两条路线](docs/12-wireless-install.md)
 - [软件打开与操作说明](docs/02-desktop.md)
 - [配对文件准备](docs/01-prepare.md) · [常见错误](docs/04-troubleshooting.md)
@@ -33,14 +35,14 @@
 
 | 电脑系统 | 安装版 | 便携版 |
 | --- | --- | --- |
-| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64-setup.exe) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64.zip) |
-| macOS Apple Silicon（M 系列） | [DMG（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.dmg) | [ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.zip) |
-| macOS Intel | [DMG（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.dmg) | [ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.zip) |
-| Linux x86_64 | [.deb（Ubuntu 24.04+／兼容 Debian）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.deb) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.zip) |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-windows-x86_64-setup.exe) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-windows-x86_64.zip) |
+| macOS Apple Silicon（M 系列） | [DMG（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-arm64.dmg) | [ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-arm64.zip) |
+| macOS Intel | [DMG（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-x86_64.dmg) | [ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-macos-x86_64.zip) |
+| Linux x86_64 | [.deb（Ubuntu 24.04+／兼容 Debian）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-linux-x86_64.deb) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.3.0/LCWireless-linux-x86_64.zip) |
 
 安装与卸载步骤见[电脑助手说明](docs/02-desktop.md)。Linux 安装包要求 glibc 2.39 或以上。
 
-[全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.2.0)。正式版通过各平台构建和启动检查，真实设备无线安装仍需验证。
+[全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.3.0)。正式版通过各平台构建和启动检查，真实设备无线安装仍需验证。
 
 ## 入口二：LiveContainer 的三种安装方案
 

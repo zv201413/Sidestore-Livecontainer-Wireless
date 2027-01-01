@@ -8,11 +8,13 @@
 
 修改包括：命令行显式输出路径、按所选账号显式读取本机 iLoader keyring、按 EXPECTED_TEAM_ID 选择原团队、可覆盖的 Anisette 客户端字段、保留 iLoader 证书存储及 machine name、证书上限时停止，以及 `auth login --verify-only` 验证账号与开发者会话而不替换现有会话凭据。源码差异在 `patches/isideload-lc-public.patch`。
 
-原签名二进制及临时任务脚本没有作为发布软件上传；发布工具从本仓库源码在 GitHub Actions 重新构建。新软件版本为 `isidecli 0.2.0-lc.1`。
+发布工具从本仓库源码在 GitHub Actions 重新构建。当前签名工具版本为 `isidecli 0.2.0-lc.2`。
 
-GrandSlam 初始／密码证明请求的应用身份与认证数据重新同步修改参考 [isideload PR #41](https://github.com/nab138/isideload/pull/41)，使用本助手的 `LCWireless` / `com.zv.lcwireless` 身份，并同步 `capp` 字段；其他认证请求保留原有身份。对应修改与测试一并包含在上述补丁中。
+在上述基线上移植了 [iLoader 2.4.9](https://github.com/nab138/iloader/releases/tag/v2.4.9) 所用的 [isideload 1.0.4 的 GrandSlam 请求头改动](https://github.com/nab138/isideload/blob/c9509ae8cbd2e06dc79b5884503463882721faf4/isideload/src/auth/grandslam.rs)。所有 GrandSlam 请求采用该库的应用名、Bundle ID 和 `X-Apple-I-SRL-NO` 默认值，保留它生成的 `cpd.capp`。参考 [isideload PR #41](https://github.com/nab138/isideload/pull/41) 修正重新同步后的数据复用，让密码证明使用与成功的初始请求相同的认证数据。对应修改与测试均包含在上述补丁中。
 
 自定义 Anisette 服务使用其提供的客户端信息；默认服务保留内置配置，并兼容显式 `ANISETTE_CLIENT_INFO` / `ANISETTE_USER_AGENT` 覆盖。助手仅读取本机 iLoader 设置中的服务器地址，账号密码由自身的系统凭据存储管理。
+
+GrandSlam 请求头按 [SideSign 的兼容性说明](https://github.com/LiveContainer/SideSign/blob/main/Sources/Constants.swift#L131) 将客户端描述中的 `<macOS;…>` 写成 `<Mac OS X;…>`，其他字段保持不变。桌面签名工具仅对返回 HTTP 503 的初始登录请求增加了有限重试。
 
 ## Python 运行依赖
 

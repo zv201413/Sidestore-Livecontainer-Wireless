@@ -60,6 +60,14 @@ class PairingXMLTests(unittest.TestCase):
                     import_record_xml(text, directory)
                 self.assertFalse(directory.exists())
 
+    def test_paste_must_fit_the_size_limit_when_reopened(self):
+        text = plistlib.dumps(self.record).decode()
+        compact = text[text.index('<plist'):]
+        with patch('wifi_connection.MAX_RECORD_BYTES', len(compact.encode())), \
+                self.assertRaisesRegex(ValueError, '格式化后的 XML'):
+            import_record_xml(compact, self.root / 'pairing')
+        self.assertFalse((self.root / 'pairing').exists())
+
     def test_failed_paste_save_cleans_up_partial_record(self):
         text = plistlib.dumps(self.record).decode('utf-8')
         original = tempfile.NamedTemporaryFile
@@ -93,7 +101,10 @@ class PairingXMLTests(unittest.TestCase):
 
     def test_rejects_lockdown_and_malformed_xml_without_writing(self):
         destination = self.root / 'Remote.xml'
-        for data in (plistlib.dumps({'HostID': 'test'}), b'<?xml version="1.0"?><plist><dict>'):
+        for data in (plistlib.dumps({'HostID': 'test'}), b'<?xml version="1.0"?><plist><dict>',
+                     b'<?xml version="1.0"?><plist><date>invalid</date></plist>',
+                     b'<?xml version="1.0"?><plist><key>orphan</key></plist>',
+                     b'<?xml version="1.0" encoding="unknown"?><plist/>'):
             self.source.write_bytes(data)
             with self.assertRaises(ValueError):
                 export_record_xml(self.source, destination)

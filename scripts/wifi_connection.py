@@ -9,9 +9,12 @@ from pathlib import Path
 from xml.parsers.expat import ExpatError
 
 
+MAX_RECORD_BYTES = 1024 * 1024
+
+
 def load_record(path):
     path = Path(path)
-    if path.stat().st_size > 1024 * 1024:
+    if path.stat().st_size > MAX_RECORD_BYTES:
         raise ValueError('Pairing file is too large; select your device pairing plist')
     return parse_record(path.read_bytes())
 
@@ -19,7 +22,9 @@ def load_record(path):
 def parse_record(data, fmt=None):
     try:
         record = plistlib.loads(data, fmt=fmt)
-    except (ValueError, plistlib.InvalidFileException, ExpatError) as exc:
+    # plistlib can raise AttributeError for malformed dates and LookupError for
+    # misplaced keys or unknown encodings. One bad file must not break the menu.
+    except (ValueError, ExpatError, AttributeError, LookupError) as exc:
         raise ValueError('Invalid pairing plist; export your device pairing file again') from exc
     required = ('UDID', 'identifier', 'private_key', 'public_key')
     if not isinstance(record, dict) or any(not record.get(k) for k in required):
@@ -32,13 +37,15 @@ def import_record_xml(text, directory):
     data = text.strip().lstrip('\ufeff').strip().encode('utf-8')
     if not data:
         raise ValueError('请先粘贴 Remote Pairing XML 内容。')
-    if len(data) > 1024 * 1024:
+    if len(data) > MAX_RECORD_BYTES:
         raise ValueError('XML 内容过大，请粘贴不超过 1 MB 的配对记录。')
     try:
         record = parse_record(data, fmt=plistlib.FMT_XML)
     except ValueError as exc:
         raise ValueError('请粘贴完整有效的 Remote Pairing XML，需包含 UDID、identifier、private_key 和 public_key。') from exc
     xml = plistlib.dumps(record, fmt=plistlib.FMT_XML, sort_keys=False)
+    if len(xml) > MAX_RECORD_BYTES:
+        raise ValueError('格式化后的 XML 超过 1 MB，无法作为配对文件使用。')
     directory = Path(directory)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     destination = None

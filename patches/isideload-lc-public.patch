@@ -5,7 +5,7 @@
  [[package]]
  name = "isidecli"
 -version = "0.2.0"
-+version = "0.2.0-lc.1"
++version = "0.2.0-lc.2"
  dependencies = [
   "clap",
   "idevice",
@@ -15,7 +15,7 @@
  [package]
  name = "isidecli"
 -version = "0.2.0"
-+version = "0.2.0-lc.1"
++version = "0.2.0-lc.2"
  edition = "2024"
  description = "Sideload iOS apps and interact with developer APIs"
  license = "MIT"
@@ -189,11 +189,9 @@
 +        assert_eq!(info.user_agent, "custom-agent");
 +    }
 +}
-diff --git a/examples/cli/src/auth.rs b/examples/cli/src/auth.rs
-index 0ea309e..6fbde45 100644
 --- a/examples/cli/src/auth.rs
 +++ b/examples/cli/src/auth.rs
-@@ -26,6 +26,9 @@ enum AuthAction {
+@@ -26,6 +26,9 @@
  
  #[derive(Debug, Args)]
  struct LoginArgs {
@@ -203,126 +201,226 @@ index 0ea309e..6fbde45 100644
      /// Apple ID email to log in with
      #[arg(short, long, env = "APPLE_ID")]
      email: String,
-@@ -73,9 +76,11 @@ pub async fn run_auth_command(args: &AuthArgs) -> Result<(), Report> {
+@@ -66,6 +69,9 @@
+     let storage = KeyringStorage::new(SERVICE_NAME.to_string());
+     match &args.action {
+         AuthAction::Login(login_args) => {
++            if login_args.verify_only {
++                println!("isidecli {}", env!("CARGO_PKG_VERSION"));
++            }
+             let mut account = get_apple_account(
+                 &login_args.email,
+                 &login_args.password,
+@@ -73,6 +79,11 @@
              )
              .await?;
              let dev_session = DeveloperSession::from_account(&mut account).await?;
--            storage.store(ADSID_KEY, &dev_session.adsid)?;
--            storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
--            storage.store(APPLE_ID_KEY, &login_args.email)?;
-+            if !login_args.verify_only {
-+                storage.store(ADSID_KEY, &dev_session.adsid)?;
-+                storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
-+                storage.store(APPLE_ID_KEY, &login_args.email)?;
++            if login_args.verify_only {
++                // Verification does not depend on profile names or a saved session.
++                println!("Apple ID and developer session verified.");
++                return Ok(());
 +            }
-             let (first_name, last_name) = account.get_name()?;
-             println!("Sucessfully logged in as {} {}", first_name, last_name);
-         }
-diff --git a/isideload/src/auth/apple_account.rs b/isideload/src/auth/apple_account.rs
-index 982a659..cddad9e 100644
+             storage.store(ADSID_KEY, &dev_session.adsid)?;
+             storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
+             storage.store(APPLE_ID_KEY, &login_args.email)?;
 --- a/isideload/src/auth/apple_account.rs
 +++ b/isideload/src/auth/apple_account.rs
-@@ -5,7 +5,7 @@ use crate::{
-     anisette::AnisetteDataGenerator,
-     auth::{
-         builder::AppleAccountBuilder,
--        grandslam::{GrandSlam, GrandSlamErrorChecker},
-+        grandslam::{GrandSlam, GrandSlamErrorChecker, srp_client_data},
-     },
-     util::plist::{PlistDataExtract, SensitivePlistAttachment},
- };
-@@ -342,7 +342,7 @@ impl AppleAccount {
+@@ -342,7 +342,7 @@
          let gs_service_url = self.grandslam_client.get_url("gsService")?;
          debug!("GrandSlam service URL: {}", gs_service_url);
  
 -        let cpd = anisette_data.get_client_provided_data();
-+        let mut cpd = srp_client_data(anisette_data.get_client_provided_data());
++        let mut cpd = anisette_data.get_client_provided_data();
  
          let srp_client = srp::Client::<G2048, Sha256>::new_with_options(false);
          let a: Vec<u8> = (0..32).map(|_| rand::random::<u8>()).collect();
-@@ -359,9 +359,9 @@ impl AppleAccount {
+@@ -359,9 +359,10 @@
                  .resync(&sim)
                  .await
                  .context("Anisette resync failed")?;
 -            let fresh_cpd = fresh_anisette.get_client_provided_data();
-+            cpd = srp_client_data(fresh_anisette.get_client_provided_data());
++            // The proof must reuse the same client data as the successful init.
++            cpd = fresh_anisette.get_client_provided_data();
              raw_response = self
 -                .send_init_request(&gs_service_url, &fresh_cpd, &a_pub)
 +                .send_init_request(&gs_service_url, &cpd, &a_pub)
                  .await
                  .context("Failed to send resynced init request")?;
          }
-diff --git a/isideload/src/auth/grandslam.rs b/isideload/src/auth/grandslam.rs
-index 1163e11..f3152a0 100644
 --- a/isideload/src/auth/grandslam.rs
 +++ b/isideload/src/auth/grandslam.rs
-@@ -18,6 +18,13 @@ use crate::sideload::cert_identity::APPLE_ROOT;
+@@ -1,7 +1,6 @@
+ use super::middleware::WasmProxyMiddleware;
+ use plist::Dictionary;
+ use plist_macro::plist_to_xml_string;
+-use plist_macro::pretty_print_dictionary;
+ #[cfg(not(feature = "wasm"))]
+ use reqwest::Certificate;
+ use reqwest::{
+@@ -18,6 +17,17 @@
  use crate::{SideloadError, anisette::AnisetteClientInfo, util::plist::PlistDataExtract};
  
  const URL_BAG: &str = "https://gsa.apple.com/grandslam/GsService2/lookup";
-+pub(super) const APPLICATION_NAME: &str = "LCWireless";
-+const APPLICATION_BUNDLE_ID: &str = "com.zv.lcwireless";
 +
-+pub(super) fn srp_client_data(mut data: Dictionary) -> Dictionary {
-+    data.insert("capp".into(), plist::Value::String(APPLICATION_NAME.into()));
-+    data
++#[cfg(not(feature = "wasm"))]
++fn init_retry_delay(retry: usize, headers: &HeaderMap) -> Option<u64> {
++    let backoff = *[2, 4].get(retry)?;
++    let Some(value) = headers.get(reqwest::header::RETRY_AFTER) else {
++        return Some(backoff);
++    };
++    // Leave dates and long delays to a later manual attempt.
++    let seconds = value.to_str().ok()?.trim().parse::<u64>().ok()?;
++    (seconds <= 15).then_some(seconds.max(backoff))
 +}
  
  pub struct GrandSlam {
      pub client: reqwest_middleware::ClientWithMiddleware,
-@@ -142,13 +149,11 @@ impl GrandSlam {
+@@ -142,37 +152,54 @@
          additional_headers: Option<HeaderMap>,
          retry_limit: Option<u32>,
      ) -> Result<Dictionary, Report> {
-+        let headers = Self::plist_headers(&self.client_info, body, additional_headers.as_ref())?;
-         let result = self
+-        let result = self
 -            .post(url)?
 -            .headers(
 -                additional_headers
 -                    .clone()
 -                    .unwrap_or_else(reqwest::header::HeaderMap::new),
 -            )
-+            .client
-+            .post(url)
-+            .headers(headers)
-             .body(plist_to_xml_string(body))
-             .send()
-             .await
-@@ -197,6 +202,33 @@ impl GrandSlam {
-         Ok(response_plist)
-     }
- 
-+    fn plist_headers(
-+        client_info: &AnisetteClientInfo,
-+        body: &Dictionary,
-+        additional_headers: Option<&HeaderMap>,
-+    ) -> Result<HeaderMap, Report> {
-+        let mut headers = Self::base_headers(client_info, false)?;
-+        if let Some(extra) = additional_headers {
-+            headers.extend(extra.clone());
-+        }
+-            .body(plist_to_xml_string(body))
+-            .send()
+-            .await
+-            .context("Failed to send grandslam request")?;
+-
+-        if let Some(retries) = retry_limit
+-            && result.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
+-        {
+-            if retries > 0 {
+-                warn!(
+-                    "Received 429 Too Many Requests, retrying request ({} retries left)",
+-                    retries
+-                );
+-                return Box::pin(self.plist_request(
+-                    url,
+-                    body,
+-                    additional_headers,
+-                    Some(retries - 1),
+-                ))
+-                .await;
+-            } else {
+-                bail!("Received 429 Too Many Requests, no retries left");
+-            }
+-        }
++        #[cfg(not(feature = "wasm"))]
 +        let operation = body
 +            .get("Request")
 +            .and_then(plist::Value::as_dictionary)
 +            .and_then(|request| request.get("o"))
 +            .and_then(plist::Value::as_string);
-+        if matches!(operation, Some("init" | "complete")) {
-+            headers.insert(
-+                "X-Apple-Client-App-Name",
-+                HeaderValue::from_static(APPLICATION_NAME),
-+            );
-+            headers.insert(
-+                "X-Apple-I-Client-Bundle-Id",
-+                HeaderValue::from_static(APPLICATION_BUNDLE_ID),
-+            );
++        let mut headers = Self::base_headers(&self.client_info, false)?;
++        if let Some(extra) = additional_headers {
++            headers.extend(extra);
 +        }
-+        Ok(headers)
-+    }
++        let xml = plist_to_xml_string(body);
++        let mut retries_429 = retry_limit;
++        #[cfg(not(feature = "wasm"))]
++        let mut retries_503 = 0;
++        let result = loop {
++            let response = self
++                .client
++                .post(url)
++                .headers(headers.clone())
++                .body(xml.clone())
++                .send()
++                .await
++                .context("Failed to send grandslam request")?;
 +
-     fn base_headers(
-         client_info: &AnisetteClientInfo,
-         sms: bool,
-@@ -294,3 +326,62 @@ impl GrandSlamErrorChecker for Dictionary {
++            // Only the initial exchange is safe to retry on service unavailability.
++            #[cfg(not(feature = "wasm"))]
++            if operation == Some("init")
++                && response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE
++                && let Some(delay) = init_retry_delay(retries_503, response.headers())
++            {
++                drop(response);
++                retries_503 += 1;
++                warn!("GrandSlam init HTTP 503, retrying in {delay}s ({retries_503}/2)");
++                tokio::time::sleep(std::time::Duration::from_secs(delay)).await;
++                continue;
++            }
++            if let Some(retries) = &mut retries_429
++                && response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
++            {
++                if *retries == 0 {
++                    bail!("Received 429 Too Many Requests, no retries left");
++                }
++                warn!("Received 429 Too Many Requests, retrying request ({retries} retries left)");
++                *retries -= 1;
++                continue;
++            }
++            break response;
++        };
+ 
+         let resp = result
+             .error_for_status()
+@@ -181,18 +208,15 @@
+             .await
+             .context("Failed to read grandslam response as text")?;
+ 
++        // Server payloads can contain private account and provisioning data.
+         let dict: Dictionary = plist::from_bytes(resp.as_bytes())
+-            .context("Failed to parse grandslam response plist")
+-            .attach_with(|| resp.clone())?;
++            .context("Failed to parse grandslam response plist")?;
+ 
+         let response_plist = dict
+             .get("Response")
+             .and_then(|v| v.as_dictionary())
+             .cloned()
+-            .ok_or_else(|| {
+-                report!("grandslam response missing 'Response'")
+-                    .attach(pretty_print_dictionary(&dict))
+-            })?;
++            .ok_or_else(|| report!("grandslam response missing 'Response'"))?;
+ 
+         Ok(response_plist)
+     }
+@@ -209,18 +233,21 @@
+             headers.insert("Content-Type", HeaderValue::from_static("application/json"));
+             headers.insert("Accept", HeaderValue::from_static("application/json"));
+         }
+-        headers.insert(
+-            "X-Mme-Client-Info",
+-            HeaderValue::from_str(&client_info.client_info)?,
+-        );
++        // GrandSlam can return 503 for the newer OS name supplied by some Anisette servers.
++        let description = client_info.client_info.replacen("<macOS;", "<Mac OS X;", 1);
++        headers.insert("X-Mme-Client-Info", HeaderValue::from_str(&description)?);
+         headers.insert(
+             "User-Agent",
+             HeaderValue::from_str(&client_info.user_agent)?,
+         );
+-        headers.insert("X-Apple-Client-App-Name", HeaderValue::from_static("Xcode"));
++        // Keep the common GrandSlam headers aligned with isideload 1.0.4.
++        headers.insert(
++            "X-Apple-Client-App-Name",
++            HeaderValue::from_static("isideload"),
++        );
+         headers.insert(
+             "X-Apple-I-Client-Bundle-Id",
+-            HeaderValue::from_static("com.apple.dt.Xcode"),
++            HeaderValue::from_static("me.nabdev.isideload"),
+         );
+         headers.insert(
+             "X-Xcode-Version",
+@@ -230,7 +257,7 @@
+             "X-Apple-App-Info",
+             HeaderValue::from_static("com.apple.gs.xcode.auth"),
+         );
+-        headers.insert("X-Apple-I-SRL-NO", HeaderValue::from_str("C02000000000")?);
++        headers.insert("X-Apple-I-SRL-NO", HeaderValue::from_static("C02000010000"));
+         headers.insert(
+             reqwest::header::CONNECTION,
+             HeaderValue::from_static("close"),
+@@ -294,3 +321,256 @@
          Ok(self)
      }
  }
@@ -331,57 +429,273 @@ index 1163e11..f3152a0 100644
 +mod application_identity_tests {
 +    use super::*;
 +
-+    fn headers_for(operation: &str) -> HeaderMap {
-+        let client_info = AnisetteClientInfo {
-+            client_info: "test-client".into(),
-+            user_agent: "test-agent".into(),
-+        };
-+        let mut request = Dictionary::new();
-+        request.insert("o".into(), plist::Value::String(operation.into()));
-+        let mut body = Dictionary::new();
-+        body.insert("Request".into(), plist::Value::Dictionary(request));
-+        let mut extra = HeaderMap::new();
-+        extra.append("X-Apple-Client-App-Name", HeaderValue::from_static("old-app"));
-+        extra.append("X-Apple-Client-App-Name", HeaderValue::from_static("duplicate-app"));
-+        extra.insert("Connection", HeaderValue::from_static("close"));
-+        GrandSlam::plist_headers(&client_info, &body, Some(&extra)).unwrap()
-+    }
-+
-+    #[test]
-+    fn srp_requests_use_actual_application_identity_once() {
-+        for operation in ["init", "complete"] {
-+            let headers = headers_for(operation);
-+            assert_eq!(headers.get_all("X-Apple-Client-App-Name").iter().count(), 1);
-+            assert_eq!(headers["X-Apple-Client-App-Name"], APPLICATION_NAME);
-+            assert_eq!(headers["X-Apple-I-Client-Bundle-Id"], APPLICATION_BUNDLE_ID);
-+            assert_eq!(headers["Connection"], "close");
++    fn assert_upstream_identity(headers: &HeaderMap) {
++        for (name, value) in [
++            ("X-Apple-Client-App-Name", "isideload"),
++            ("X-Apple-I-Client-Bundle-Id", "me.nabdev.isideload"),
++            ("X-Apple-I-SRL-NO", "C02000010000"),
++            ("X-Apple-App-Info", "com.apple.gs.xcode.auth"),
++        ] {
++            assert_eq!(headers.get_all(name).iter().count(), 1, "{name}");
++            assert_eq!(headers[name], value);
 +        }
 +    }
 +
 +    #[test]
-+    fn token_requests_preserve_their_authentication_identity() {
-+        let client_info = AnisetteClientInfo {
++    fn lookup_and_two_factor_share_the_upstream_headers() {
++        let info = AnisetteClientInfo {
 +            client_info: "test-client".into(),
 +            user_agent: "test-agent".into(),
 +        };
-+        let mut request = Dictionary::new();
-+        request.insert("o".into(), plist::Value::String("apptokens".into()));
-+        let mut body = Dictionary::new();
-+        body.insert("Request".into(), plist::Value::Dictionary(request));
-+        let headers = GrandSlam::plist_headers(&client_info, &body, None).unwrap();
-+        assert_eq!(headers["X-Apple-Client-App-Name"], "Xcode");
-+        assert_eq!(headers["X-Apple-I-Client-Bundle-Id"], "com.apple.dt.Xcode");
++        for sms in [false, true] {
++            let headers = GrandSlam::base_headers(&info, sms).unwrap();
++            assert_upstream_identity(&headers);
++            let expected = if sms { "application/json" } else { "text/x-xml-plist" };
++            assert_eq!(headers["Content-Type"], expected);
++            assert_eq!(headers["Accept"], expected);
++        }
 +    }
 +
 +    #[test]
-+    fn original_and_resynced_data_keep_the_same_application_name() {
-+        for identity in ["original-data", "resynced-data"] {
-+            let mut data = Dictionary::new();
-+            data.insert("capp".into(), plist::Value::String("Xcode".into()));
-+            data.insert("X-Apple-I-MD".into(), plist::Value::String(identity.into()));
-+            let data = srp_client_data(data);
-+            assert_eq!(data["capp"].as_string(), Some(APPLICATION_NAME));
-+            assert_eq!(data["X-Apple-I-MD"].as_string(), Some(identity));
++    fn grandslam_uses_compatible_os_name_without_changing_other_client_fields() {
++        let compatible = "<Mac15,7> <Mac OS X;27.0;26A5378j> <test/macOS;1>";
++        for (input, expected) in [
++            ("<Mac15,7> <macOS;27.0;26A5378j> <test/macOS;1>", compatible),
++            (compatible, compatible),
++            ("custom-client", "custom-client"),
++        ] {
++            let info = AnisetteClientInfo {
++                client_info: input.into(),
++                user_agent: "custom-agent".into(),
++            };
++            let headers = GrandSlam::base_headers(&info, false).unwrap();
++            assert_eq!(headers["X-Mme-Client-Info"], expected);
++            assert_eq!(headers["User-Agent"], "custom-agent");
++        }
++    }
++
++    #[cfg(not(feature = "wasm"))]
++    #[test]
++    fn init_retries_are_bounded_and_respect_retry_after() {
++        let mut headers = HeaderMap::new();
++        assert_eq!(init_retry_delay(0, &headers), Some(2));
++        assert_eq!(init_retry_delay(1, &headers), Some(4));
++        assert_eq!(init_retry_delay(2, &headers), None);
++        for (value, delay) in [
++            ("0", Some(2)),
++            ("8", Some(8)),
++            ("120", None),
++            ("Fri, 01 Jan 2027 12:00:00 GMT", None),
++        ] {
++            headers.insert("Retry-After", HeaderValue::from_static(value));
++            assert_eq!(init_retry_delay(0, &headers), delay);
++        }
++    }
++
++    #[cfg(not(feature = "wasm"))]
++    #[tokio::test]
++    async fn login_reuses_resynced_data_and_stops_on_20970_at_either_step() {
++        use crate::anisette::{
++            AnisetteData, AnisetteDataGenerator, AnisetteDataResponse, AnisetteProvider,
++        };
++        use crate::auth::apple_account::{AppleAccount, LoginState};
++        use reqwest_middleware::{Middleware, Next};
++        use std::sync::{
++            Arc,
++            atomic::{AtomicUsize, Ordering},
++        };
++        use tokio::sync::RwLock;
++
++        struct Provider;
++
++        #[async_trait::async_trait]
++        impl AnisetteProvider for Provider {
++            async fn get_anisette_data(&self) -> Result<AnisetteDataResponse, Report> {
++                Ok(AnisetteDataResponse::Data(AnisetteData::fixture("before")))
++            }
++            async fn resync(&self, sim: &str) -> Result<AnisetteDataResponse, Report> {
++                assert_eq!(sim, "test-resync");
++                Ok(AnisetteDataResponse::Data(AnisetteData::fixture("after")))
++            }
++            async fn get_client_info(&self) -> Result<AnisetteClientInfo, Report> {
++                Ok(AnisetteClientInfo {
++                    client_info: "<Test> <macOS;13.1;22C65>".into(),
++                    user_agent: "test-agent".into(),
++                })
++            }
++            async fn provision(&mut self, _: &Arc<GrandSlam>, _: bool) -> Result<(), Report> {
++                panic!("unexpected provisioning")
++            }
++            fn reset_anisette_state(&self) -> Result<bool, Report> {
++                panic!("unexpected reset")
++            }
++        }
++
++        struct TestService {
++            calls: Arc<AtomicUsize>,
++            reject_init: bool,
++        }
++
++        #[async_trait::async_trait]
++        impl Middleware for TestService {
++            async fn handle(
++                &self,
++                req: reqwest::Request,
++                _: &mut http::Extensions,
++                _: Next<'_>,
++            ) -> reqwest_middleware::Result<reqwest::Response> {
++                let attempt = self.calls.fetch_add(1, Ordering::SeqCst);
++                assert_upstream_identity(req.headers());
++                assert_eq!(req.headers()["X-Mme-Client-Info"], "<Test> <Mac OS X;13.1;22C65>");
++                assert_eq!(req.headers()["User-Agent"], "test-agent");
++                let body: Dictionary =
++                    plist::from_bytes(req.body().unwrap().as_bytes().unwrap()).unwrap();
++                let request = body.get_dict("Request").unwrap();
++                let operation = ["init", "init", "complete"][attempt];
++                assert_eq!(request.get_str("o").unwrap(), operation);
++                assert_eq!(request.get_str("u").unwrap(), "offline@example.invalid");
++                let cpd = request.get_dict("cpd").unwrap();
++                assert_eq!(cpd.get_str("capp").unwrap(), "Xcode");
++                assert_eq!(cpd.get_str("X-Mme-Device-Id").unwrap(), "test-device");
++                let marker = ["before", "after", "after"][attempt];
++                assert_eq!(cpd.get_str("X-Apple-I-MD").unwrap(), marker);
++                let response = if attempt == 0 {
++                    plist_macro::plist!(dict { "Response": {
++                        "Status": { "hsc": 434, "X-Apple-I-MD-DATA": "test-resync" }
++                    } })
++                } else if attempt == 1 && !self.reject_init {
++                    // A synthetic challenge lets the real client construct its proof offline.
++                    let salt = vec![1u8; 16];
++                    let public = vec![2u8; 256];
++                    plist_macro::plist!(dict { "Response": {
++                        "s": salt, "B": public, "i": 1, "c": "test", "sp": "s2k"
++                    } })
++                } else {
++                    plist_macro::plist!(dict { "Response": {
++                        "Status": { "ec": -20970, "em": "test rejection" }
++                    } })
++                };
++                Ok(http::Response::new(plist_to_xml_string(&response)).into())
++            }
++        }
++
++        #[allow(deprecated)]
++        let _ = rustls::crypto::ring::default_provider().install_default();
++        for (reject_init, stage, expected_calls) in [(true, "initial", 2), (false, "proof", 3)] {
++            let calls = Arc::new(AtomicUsize::new(0));
++            let gs = GrandSlam {
++                client: MwClientBuilder::new(reqwest::Client::new())
++                    .with(TestService { calls: calls.clone(), reject_init })
++                    .build(),
++                client_info: Provider.get_client_info().await.unwrap(),
++                url_bag: plist_macro::plist!(dict { "gsService": "https://example.invalid" }),
++            };
++            let mut account = AppleAccount {
++                email: "offline@example.invalid".into(),
++                spd: None,
++                anisette_generator: AnisetteDataGenerator::new(Arc::new(RwLock::new(Provider))),
++                grandslam_client: Arc::new(gs),
++                trusted_phone_numbers: None,
++                login_state: LoginState::NeedsLogin,
++                debug: false,
++                last_error: None,
++                err_429_retries: Some(10),
++            };
++            let result = account
++                .login("offline", |_| async { panic!("unexpected 2FA") })
++                .await;
++            let error = result.unwrap_err().to_string();
++            assert!(error.contains(&format!("GrandSlam error during {stage} login request")));
++            assert!(error.contains("Auth error -20970"));
++            assert_eq!(calls.load(Ordering::SeqCst), expected_calls);
++        }
++    }
++
++    #[cfg(not(feature = "wasm"))]
++    #[tokio::test]
++    async fn only_init_recovers_from_http_503() {
++        use reqwest_middleware::{Middleware, Next};
++        use std::sync::{
++            Arc,
++            atomic::{AtomicUsize, Ordering},
++        };
++
++        struct TestService {
++            calls: Arc<AtomicUsize>,
++            failures: usize,
++        }
++
++        #[async_trait::async_trait]
++        impl Middleware for TestService {
++            async fn handle(
++                &self,
++                req: reqwest::Request,
++                _extensions: &mut http::Extensions,
++                _next: Next<'_>,
++            ) -> reqwest_middleware::Result<reqwest::Response> {
++                assert_upstream_identity(req.headers());
++                assert_eq!(req.headers()["Connection"], "close");
++                let unavailable = self.calls.fetch_add(1, Ordering::SeqCst) < self.failures;
++                let response = http::Response::builder()
++                    .status(if unavailable { 503 } else { 200 })
++                    .body("<plist><dict><key>Response</key><dict/></dict></plist>")
++                    .unwrap();
++                Ok(response.into())
++            }
++        }
++
++        #[allow(deprecated)]
++        let _ = rustls::crypto::ring::default_provider().install_default();
++        let client = reqwest::Client::new();
++        for (operation, failures, attempts, success) in [
++            ("init", 1, 2, true),
++            ("init", 3, 3, false),
++            ("complete", 1, 1, false),
++            ("apptokens", 1, 1, false),
++            ("", 1, 1, false),
++        ] {
++            let calls = Arc::new(AtomicUsize::new(0));
++            let gs = GrandSlam {
++                client: MwClientBuilder::new(client.clone())
++                    .with(TestService { calls: calls.clone(), failures })
++                    .build(),
++                client_info: AnisetteClientInfo {
++                    client_info: "test-client".into(),
++                    user_agent: "test-agent".into(),
++                },
++                url_bag: Dictionary::new(),
++            };
++            let body = plist_macro::plist!(dict { "Request": { "o": operation } });
++            let result = gs
++                .plist_request("https://example.invalid", &body, None, Some(10))
++                .await;
++            assert_eq!(calls.load(Ordering::SeqCst), attempts);
++            assert_eq!(result.is_ok(), success, "{operation}: {result:?}");
++            if let Err(error) = result {
++                assert!(error.to_string().contains("HTTP status server error (503"));
++            }
 +        }
 +    }
 +}
+--- a/isideload/src/anisette/mod.rs
++++ b/isideload/src/anisette/mod.rs
+@@ -30,6 +30,19 @@
+ 
+ // Some headers don't seem to be required. I guess not including them is technically more efficient soooo
+ impl AnisetteData {
++    #[cfg(all(test, not(feature = "wasm")))]
++    pub(crate) fn fixture(marker: &str) -> Self {
++        Self {
++            machine_id: "test-machine".into(),
++            one_time_password: marker.into(),
++            routing_info: String::new(),
++            _device_description: String::new(),
++            device_unique_identifier: "test-device".into(),
++            _local_user_id: String::new(),
++            generated_at: SystemTime::now(),
++        }
++    }
++
+     pub fn get_headers(&self) -> HashMap<String, String> {
+         //let dt: DateTime<Utc> = Utc::now().round_subsecs(0);
+ 

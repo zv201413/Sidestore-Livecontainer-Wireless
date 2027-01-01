@@ -31,6 +31,7 @@ settings = Path(temporary.name) / 'settings.json'
 settings.write_text(json.dumps({'anisette_server': 'ani.iloader.app'}))
 credentials = MemoryCredentials()
 app = App(root, settings_path=settings, credential_store=credentials)
+app.values['work_dir'].set(str(Path(temporary.name) / 'work'))
 root.update()
 assert app.ipa_buttons['sidekite-stable'].cget('text') == 'SideKite\n最新版'
 assert root.winfo_width() >= 750
@@ -154,7 +155,6 @@ assert plistlib.loads(destination.read_bytes()) == record
 assert source.read_bytes().startswith(b'bplist')
 assert app.values['pairing_file'].get() == str(destination)
 
-app.values['work_dir'].set(str(Path(temporary.name) / 'work'))
 app.pairing_menu.invoke('粘贴 XML…')
 root.update()
 assert app.pairing_dialog.winfo_exists()
@@ -166,6 +166,8 @@ assert imported.parent == Path(temporary.name) / 'work' / 'pairing'
 assert plistlib.loads(imported.read_bytes()) == record
 assert not app.pairing_dialog.winfo_exists()
 assert 'private' not in app.log.get('1.0', 'end')
+assert json.loads(settings.read_text())['last_pairing_file'] == str(imported)
+assert app.pairing_display.get() == imported.name
 
 app.pairing_menu.invoke('粘贴 XML…')
 app.pairing_editor.delete('1.0', 'end')
@@ -207,8 +209,42 @@ assert app.connection_status.get() == '信息已更改'
 assert app.connection_light.itemcget(app.connection_dot, 'fill') == '#ef4444'
 
 app.night_button.invoke()
+for key in ('email', 'password'):
+    field = app.ui.entries[key]
+    app.values[key].set('sample input')
+    field.focus_force()
+    root.update()
+    field.selection_clear()
+    field.icursor(3)
+    field.event_generate('<Control-a>')
+    assert field.selection_present(), key
+    assert field.index('sel.first') == 0 and field.index('sel.last') == field.index('end')
+    field.event_generate('<KeyPress-x>')
+    assert field.get() == 'x', key
+
 app.values['email'].set('user@example.com')
-app.values['password'].set('saved-secret-for-offline-test')
+app.values['password'].set('initial-test-value')
+app.ui.save_account_button.invoke()
+app.use_account()
+password_field = app.ui.entries['password']
+app.ui.entries['email'].focus_force()
+root.update()
+password_field.event_generate('<ButtonPress-1>', x=15, y=5)
+password_field.event_generate('<ButtonRelease-1>', x=15, y=5)
+root.update()
+assert password_field.get() == 'initial-test-value'
+password_field.event_generate('<KeyPress-x>')
+password_field.event_generate('<KeyPress-y>')
+assert password_field.get() == 'xy'
+app.ui.entries['email'].focus_force()
+root.update()
+password_field.focus_set()
+root.update()
+root.clipboard_clear()
+root.clipboard_append('saved-secret-for-offline-test')
+password_field.event_generate('<<Paste>>')
+assert password_field.get() == 'saved-secret-for-offline-test'
+assert credentials.get('user@example.com') == 'initial-test-value'
 assert not app.ui.show_password.get()
 assert app.ui.entries['password'].cget('show') == '•'
 app.ui.show_password_button.invoke()
@@ -286,15 +322,23 @@ app.poll()
 assert app.login_status.get() == '登录成功'
 app.values['password'].set('changed-test-secret')
 assert app.login_status.get() == '未登录'
+failure = 'Apple 初始登录请求返回 -20970，尚未校验密码。请核对 Apple ID 和签名工具版本。'
 app.messages.put(('line', json.dumps({'event': 'authentication', 'success': False})))
+app.messages.put(('line', json.dumps({'event': 'error', 'text': 'RuntimeError: ' + failure})))
 app.messages.put(('exit', 1))
 app.poll()
 assert app.login_status.get() == '登录失败'
+assert app.status.get() == failure
+assert app.log.get('1.0', 'end').rstrip().endswith(failure)
+assert '"event": "error"' not in app.log.get('1.0', 'end')
 assert app.connection_status.get() == '连接正常'
-app.login_status.set('登录中…')
+with patch('desktop.subprocess.Popen', return_value=process), patch('desktop.threading.Thread'):
+    app.start('login')
+app.process = None
 app.messages.put(('exit', 0))
 app.poll()
 assert app.login_status.get() == '登录失败'
+assert '-20970' not in app.status.get()
 app.active_action = None
 app.ui.refresh_accounts('user@example.com')
 app.use_account()
@@ -307,8 +351,59 @@ with patch.object(app, 'task_running', return_value=True):
 app.ui.set_busy(False)
 assert app.ui.use_account_button.cget('state') == 'normal'
 assert app.cancel_button.cget('state') == 'disabled'
+
+# Save a second pairing with a label, then reopen with a different work directory.
+app.pairing_menu.invoke('粘贴 XML…')
+app.pairing_name.set('测试平板')
+app.pairing_editor.delete('1.0', 'end')
+app.pairing_editor.insert('1.0', plistlib.dumps(dict(record, UDID='SECONDDEVICE')).decode())
+app.pairing_save_button.invoke()
+tablet = Path(app.values['pairing_file'].get())
+assert app.pairing_display.get() == '测试平板'
+assert json.loads(settings.read_text())['saved_pairings'] == {str(imported): '', str(tablet): '测试平板'}
+assert 'SECONDDEVICE' not in settings.read_text() and 'private_key' not in settings.read_text()
 second_root = tk.Toplevel(root)
 restored = App(second_root, settings_path=settings, credential_store=credentials)
+restored.values['work_dir'].set(temporary.name)
+assert restored.values['pairing_file'].get() == str(tablet)
+assert restored.pairing_display.get() == '测试平板'
+assert restored.connection_status.get() == '未检查'
+restored.set_connection(True)
+if sys.platform.startswith('linux'):
+    restored.ui.open_device_pairing_menu()
+    root.update()
+    restored.ui.close_pairing_menu()
+else:
+    restored.ui.refresh_saved_pairings()
+assert restored.pairing_menu.entrycget('测试平板*', 'accelerator') == '当前使用'
+restored.ui.set_busy(True)
+assert restored.pairing_menu.entrycget(imported.name, 'state') == 'disabled'
+restored.ui.set_busy(False)
+restored.pairing_menu.invoke(imported.name)
+assert restored.values['pairing_file'].get() == str(imported)
+assert restored.pairing_display.get() == imported.name
+assert restored.connection_status.get() == '待检查'
+assert json.loads(settings.read_text())['last_pairing_file'] == str(imported)
+with patch.object(restored, 'save_settings', side_effect=OSError('disk full')):
+    restored.pairing_menu.invoke('测试平板*')
+assert restored.pairing_display.get() == '测试平板'
+assert '无法保存配对列表' in restored.log.get('1.0', 'end')
+assert json.loads(settings.read_text())['last_pairing_file'] == str(imported)
+
+# Discover pre-upgrade files. A file removed while the menu is open must not change the selection.
+legacy = Path(temporary.name) / 'pairing' / 'RemotePairing-legacy.xml'
+legacy.parent.mkdir()
+legacy.write_bytes(imported.read_bytes())
+restored.ui.refresh_saved_pairings()
+restored.pairing_menu.invoke(legacy.name)
+assert restored.values['pairing_file'].get() == str(legacy)
+imported.unlink()
+with patch('tkinter.messagebox.showerror') as error:
+    restored.pairing_menu.invoke(imported.name)
+error.assert_called_once()
+assert restored.values['pairing_file'].get() == str(legacy)
+legacy.write_text('<plist><dict>')
+assert restored.pairing_choices() == {str(tablet): '测试平板'}
 assert restored.night_mode.get()
 assert restored.log.cget('background') == '#1b1d21'
 assert restored.saved_apple_ids == ['user@example.com']
@@ -323,6 +418,11 @@ assert credentials.get('user@example.com') is None
 assert not restored.values['email'].get()
 assert not restored.values['password'].get()
 second_root.destroy()
+third_root = tk.Toplevel(root)
+reopened = App(third_root, settings_path=settings, credential_store=credentials)
+assert not reopened.values['pairing_file'].get()
+assert reopened.pairing_display.get() == '选择本设备配对文件'
+third_root.destroy()
 root.destroy()
 temporary.cleanup()
 print('Desktop GUI, IPA presets/import/input, night mode, pairing XML and connection indicator passed; no device or account connection attempted')
