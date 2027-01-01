@@ -39,6 +39,7 @@ class InstallModeTests(unittest.IsolatedAsyncioTestCase):
         installed = {
             'com.kdt.livecontainer.TEAM': {},
             'com.SideStore.SideStore.TEAM': {},
+            'com.zhosix.sidekite.TEAM': {},
             'com.example.other': {},
         }
 
@@ -61,6 +62,7 @@ class InstallModeTests(unittest.IsolatedAsyncioTestCase):
 
         for family, expected in [('livecontainer', 'com.kdt.livecontainer.TEAM'),
                                  ('sidestore', 'com.SideStore.SideStore.TEAM'),
+                                 ('sidekite', 'com.zhosix.sidekite.TEAM'),
                                  ('com.example.other', 'com.example.other')]:
             with self.subTest(family=family), patch('wireless.load_record', return_value={}), \
                     patch('wireless.open_rsd', connection), \

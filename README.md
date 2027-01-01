@@ -11,7 +11,7 @@
 
 **LC Wireless 电脑助手**把设备检查、电脑签名、无线连接、安装和结果核验放在一个窗口，支持已有配对文件后的首次安装与覆盖更新。
 
-支持 SideStore、LiveContainer＋SideStore 的稳定版／Nightly 版选择，安装时自动下载官方 IPA；也可导入本地 IPA，或手动输入文件路径和下载直链。支持夜间模式、无线连接信号灯，以及 Remote Pairing XML 的粘贴导入、导出与复制。配对操作统一放在文件右侧的“选择 / 管理”菜单，安装入口使用醒目的蓝色按钮，操作见[软件说明](docs/02-desktop.md)。
+支持 SideStore、LiveContainer＋SideStore 的稳定版／Nightly 版，以及 SideKite 最新正式版，安装时自动查询并下载官方 IPA。版本按钮采用紧凑的两行文字布局；也可导入本地 IPA，或手动输入文件路径和下载直链。支持夜间模式、无线连接信号灯，以及 Remote Pairing XML 的粘贴导入、导出与复制。配对操作统一放在文件右侧的“选择 / 管理”菜单，安装入口使用醒目的蓝色按钮，操作见[软件说明](docs/02-desktop.md)。
 
 - [无线安装指南：电脑助手与官方设备端两条路线](docs/12-wireless-install.md)
 - [软件打开与操作说明](docs/02-desktop.md)
@@ -22,6 +22,8 @@
 ### 电脑客户端下载
 
 四个平台使用同一版本源码，由 GitHub 编译打包，统一提供 ZIP。下载后右键解压，保留完整文件夹；签名工具已内置，无需另行下载，无需安装 Python 或 Rust，也无需登录 GitHub。
+
+`main` 分支构建成功后，由 [云端发布工作流](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/publish-from-run.yml) 直接获取构建产物、校验并上传到最新 Release；发布附件无需经过本地中转。
 
 | 电脑系统 | 完整客户端 |
 | --- | --- |

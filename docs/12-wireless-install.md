@@ -2,7 +2,7 @@
 
 这是 **Sidestore-Livecontainer-Wireless** 的安装工具入口。已有配对文件时，可用电脑助手通过 Wi-Fi 安装官方 LiveContainer＋SideStore 或 Ultimate 三合一；符合系统条件时，也可以使用官方设备端工具首次免电脑安装。
 
-如果还没决定使用哪个安装包，先看 [LiveContainer 的三种安装与续签方案](09-install-and-renewal-options.md)。SideKite 的首次安装与管理独立 LC 的步骤在该指南的方案 C，当前电脑助手围绕 LC 安装设计。
+如果还没决定使用哪个安装包，先看 [LiveContainer 的三种安装与续签方案](09-install-and-renewal-options.md)。电脑助手也提供 SideKite 官方 IPA 的下载与签名安装入口；SideKite 安装后的设置与管理独立 LC 的步骤在该指南的方案 C。
 
 ## 1. 选择无线安装路线
 

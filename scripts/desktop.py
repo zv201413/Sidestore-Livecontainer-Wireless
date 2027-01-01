@@ -76,7 +76,8 @@ def worker():
     tool = signer_path()
     if not tool.is_file():
         raise ValueError('Missing compiled signer. Download the full desktop package from GitHub Actions.')
-    app = run_dir / ('LiveContainer.app' if family == 'livecontainer' else 'SideStore.app' if family == 'sidestore' else 'Application.app')
+    app = run_dir / {'livecontainer': 'LiveContainer.app', 'sidestore': 'SideStore.app',
+                     'sidekite': 'SideKite.app'}.get(family, 'Application.app')
     env = os.environ.copy()
     env['APPLE_ID'] = config['email']
     env['APPLE_PASSWORD'] = config.pop('password')
@@ -152,6 +153,9 @@ class App:
         self.style.theme_use('clam')
         self.action_font = font.nametofont('TkDefaultFont', root=root).copy()
         self.action_font.configure(weight='bold')
+        self.ipa_font = font.nametofont('TkDefaultFont', root=root).copy()
+        size = self.ipa_font.cget('size')
+        self.ipa_font.configure(size=max(8, size - 1) if size > 0 else min(-10, size + 1), weight='normal')
         root.title('LC Wireless · 无线安装助手')
         root.geometry('1000x900')
         root.minsize(900, 850)
@@ -235,7 +239,7 @@ class App:
                        lightcolor=[('disabled', border), ('!disabled', accent)],
                        darkcolor=[('disabled', border), ('!disabled', accent)])
         self.style.configure('TEntry', insertcolor=fg, padding=2)
-        self.style.configure('IPA.TButton', font=self.action_font, padding=(5, 12), anchor='center')
+        self.style.configure('IPA.TButton', font=self.ipa_font, padding=(6, 4), anchor='center')
         self.style.map('IPA.TButton', background=[('disabled', bg), ('selected', active), ('active', active)],
                        foreground=[('disabled', disabled)],
                        bordercolor=[('selected', accent)], lightcolor=[('selected', accent)],
@@ -386,15 +390,15 @@ class App:
     def add_ipa_selector(self, form):
         ttk = self.ttk
         choices = ttk.Frame(form)
-        choices.grid(row=0, column=0, columnspan=3, sticky='ew', pady=(0, 8))
+        choices.grid(row=0, column=0, columnspan=3, sticky='ew', pady=(0, 4))
         self.ipa_buttons = {}
-        labels = [(key, preset[0].replace(' + SideStore', ' +\nSideStore'))
+        labels = [(key, preset[0])
                   for key, preset in IPA_PRESETS.items()] + [('custom', '导入 IPA')]
         for index, (key, label) in enumerate(labels):
-            choices.columnconfigure(index, weight=1, uniform='ipa')
-            button = ttk.Button(choices, text=label, style='IPA.TButton',
+            choices.columnconfigure(index, weight=1)
+            button = ttk.Button(choices, text=label, style='IPA.TButton', width=0,
                                 command=lambda k=key: self.select_ipa(k))
-            button.grid(row=0, column=index, sticky='nsew', padx=(0 if index == 0 else 6, 0))
+            button.grid(row=0, column=index, sticky='nsew', padx=(0 if index == 0 else 4, 0))
             self.ipa_buttons[key] = button
         ttk.Label(form, text='IPA 路径 / 链接').grid(row=1, column=0, sticky='w', padx=(0, 12), pady=4)
         self.ipa_entry = ttk.Entry(form, textvariable=self.values['ipa'])
@@ -421,7 +425,7 @@ class App:
         if family != self.selected_family:
             self.mode_changed()
         self.selected_family = family
-        target = 'LC' if family == 'livecontainer' else 'SideStore' if family == 'sidestore' else '应用'
+        target = {'livecontainer': 'LC', 'sidestore': 'SideStore', 'sidekite': 'SideKite'}.get(family, '应用')
         self.mode_buttons[0].configure(text='覆盖更新已有 ' + target)
 
     def add_rows(self, form, rows, start_row=0):

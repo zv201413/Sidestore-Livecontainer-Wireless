@@ -15,6 +15,7 @@ temporary = tempfile.TemporaryDirectory()
 settings = Path(temporary.name) / 'settings.json'
 app = App(root, settings_path=settings)
 root.update()
+assert app.ipa_buttons['sidekite-stable'].cget('text') == 'SideKite\n最新版'
 assert root.winfo_width() >= 750
 assert app.install_button.cget('text') == '签名并无线安装'
 assert app.install_button.cget('style') == 'Install.TButton'
@@ -50,6 +51,10 @@ root.geometry('900x850')
 root.update()
 assert app.log.winfo_height() > 0
 assert app.log.winfo_rooty() + app.log.winfo_height() < root.winfo_rooty() + root.winfo_height()
+for button in app.ipa_buttons.values():
+    assert button.winfo_width() >= button.winfo_reqwidth()
+    assert button.winfo_rootx() + button.winfo_width() <= root.winfo_rootx() + root.winfo_width()
+    assert button.winfo_height() <= 2 * app.ipa_font.metrics('linespace') + 16
 
 for key, (_, url, family) in IPA_PRESETS.items():
     app.values['bundle_id'].set('old-app')
@@ -64,11 +69,11 @@ for key, (_, url, family) in IPA_PRESETS.items():
     if family != previous_family:
         assert not app.values['bundle_id'].get()
         assert not app.values['team_id'].get()
-    assert ('SideStore' if family == 'sidestore' else 'LC') in app.mode_buttons[0].cget('text')
+    assert {'sidestore': 'SideStore', 'livecontainer': 'LC', 'sidekite': 'SideKite'}[family] in app.mode_buttons[0].cget('text')
 
 with patch('tkinter.filedialog.askopenfilename', return_value=''):
     app.ipa_buttons['custom'].invoke()
-assert app.ipa_source.get() == 'lc-nightly'
+assert app.ipa_source.get() == 'sidekite-stable'
 with patch('tkinter.filedialog.askopenfilename', return_value='/tmp/imported.ipa'):
     app.ipa_buttons['custom'].invoke()
 assert app.values['ipa'].get() == '/tmp/imported.ipa'

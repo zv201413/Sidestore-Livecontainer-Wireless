@@ -1,22 +1,63 @@
 """Official IPA choices and local/URL input shared by the GUI and worker."""
 from pathlib import Path
+import json
 import plistlib
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
 
-# Same upstream release assets used by iloader's install_sidestore_operation.
+# Resolve SideKite at install time because its IPA asset name changes by release.
+SIDEKITE_LATEST = 'https://github.com/zhosix/sidekite/releases/latest'
+SIDEKITE_RELEASE_API = 'https://api.github.com/repos/zhosix/sidekite/releases/latest'
+
+
 IPA_PRESETS = {
-    'sidestore-stable': ('SideStore\n（稳定版）',
+    'sidestore-stable': ('SideStore\n稳定版',
                          'https://github.com/SideStore/SideStore/releases/latest/download/SideStore.ipa', 'sidestore'),
-    'sidestore-nightly': ('SideStore\n（Nightly版）',
+    'sidestore-nightly': ('SideStore\nNightly',
                           'https://github.com/SideStore/SideStore/releases/download/nightly/SideStore.ipa', 'sidestore'),
-    'lc-stable': ('LiveContainer + SideStore\n（稳定版）',
+    'lc-stable': ('LiveContainer + SideStore\n稳定版',
                   'https://github.com/LiveContainer/LiveContainer/releases/latest/download/LiveContainer+SideStore.ipa', 'livecontainer'),
-    'lc-nightly': ('LiveContainer + SideStore\n（Nightly版）',
+    'lc-nightly': ('LiveContainer + SideStore\nNightly',
                    'https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer+SideStore.ipa', 'livecontainer'),
+    'sidekite-stable': ('SideKite\n最新版', SIDEKITE_LATEST, 'sidekite'),
 }
+
+
+def resolve_ipa_source(source, stage=lambda text: None):
+    """Resolve the SideKite preset to the latest official release's IPA asset."""
+    if source != SIDEKITE_LATEST:
+        return source
+    stage('正在查询 SideKite 最新正式版…')
+    request = Request(SIDEKITE_RELEASE_API, headers={
+        'User-Agent': 'LCWireless', 'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    })
+    try:
+        with urlopen(request, timeout=60) as response:
+            release = json.load(response)
+    except HTTPError as exc:
+        if exc.code in (403, 429):
+            raise ValueError('GitHub API 请求受限，请稍后重试，或手动填写 SideKite IPA 下载直链。') from exc
+        raise ValueError('无法查询 SideKite 最新版，请稍后重试，或手动填写 IPA 下载直链。') from exc
+    except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError('无法查询 SideKite 最新版，请检查网络后重试，或手动填写 IPA 下载直链。') from exc
+    assets = release.get('assets') if isinstance(release, dict) else None
+    if not isinstance(assets, list):
+        raise ValueError('SideKite 发布信息无效，请稍后重试。')
+    ipas = [asset for asset in assets if isinstance(asset, dict)
+            and isinstance(asset.get('name'), str) and asset['name'].lower().endswith('.ipa')]
+    if len(ipas) != 1:
+        raise ValueError('SideKite 最新发布未提供唯一的 IPA，请在官方发布页选择后填写 IPA 下载直链。')
+    url = ipas[0].get('browser_download_url')
+    parsed = urlsplit(url) if isinstance(url, str) else None
+    if parsed is None or parsed.scheme not in ('http', 'https') or not parsed.hostname:
+        raise ValueError('SideKite 最新发布的 IPA 下载地址无效。')
+    version = release.get('tag_name') or '最新正式版'
+    stage(f'已选择 SideKite {version}：{ipas[0]["name"]}')
+    return url
 
 
 def ipa_info(path):
@@ -42,7 +83,7 @@ def ipa_info(path):
 def app_family(info):
     bundle_id = info['CFBundleIdentifier']
     name = (bundle_id + ' ' + str(info.get('CFBundleName', ''))).lower()
-    for family in ('livecontainer', 'sidestore'):
+    for family in ('livecontainer', 'sidestore', 'sidekite'):
         if family in name:
             return family
     return bundle_id
@@ -75,6 +116,7 @@ def prepare_ipa(source, directory, stage=lambda text: None):
         return path.resolve()
     if not parsed.hostname:
         raise ValueError('请填写完整的 IPA 下载直链。')
+    source = resolve_ipa_source(source, stage)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / 'input.ipa'

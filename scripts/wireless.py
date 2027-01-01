@@ -149,7 +149,7 @@ async def run(args):
                 return {'apps': [{'bundle_id': k, 'version': v.get('CFBundleShortVersionString'),
                                   'team_id': v.get('Entitlements', {}).get('com.apple.developer.team-identifier')}
                                  for k, v in apps.items()
-                                 if args.bundle_id or (family in k.lower() if family in ('livecontainer', 'sidestore')
+                                 if args.bundle_id or (family in k.lower() if family in ('livecontainer', 'sidestore', 'sidekite')
                                                       else k == family or k.startswith(family + '.'))]}
             old = apps.get(args.bundle_id)
             mode = getattr(args, 'mode', 'upgrade')

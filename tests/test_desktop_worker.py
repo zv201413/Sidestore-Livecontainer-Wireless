@@ -93,6 +93,23 @@ class DesktopWorkerTests(unittest.TestCase):
         self.assertEqual(backend.call_args_list[0].args[0].app_family, 'sidestore')
         self.assertEqual(backend.call_args_list[1].args[0].bundle_id, 'com.SideStore.SideStore.TEAM')
 
+    def test_sidekite_first_install_inspects_sidekite(self):
+        error, backend, sign, _ = self.exercise('first-install', [], 'com.zhosix.sidekite',
+                                               {'app_family': 'sidekite'})
+        self.assertIsNone(error)
+        self.assertEqual(backend.call_args_list[0].args[0].app_family, 'sidekite')
+        self.assertTrue(sign.call_args.args[0][6].endswith('SideKite.app'))
+
+    def test_sidekite_upgrade_replaces_stale_lc_identity(self):
+        error, backend, _, _ = self.exercise('upgrade', [
+            {'bundle_id': 'com.zhosix.sidekite.TEAM', 'team_id': 'TEAM'}], 'com.zhosix.sidekite',
+            {'app_family': 'livecontainer', 'bundle_id': 'com.kdt.livecontainer.OLD', 'team_id': 'OLD'})
+        self.assertIsNone(error)
+        self.assertEqual(backend.call_args_list[0].args[0].app_family, 'sidekite')
+        self.assertIsNone(backend.call_args_list[0].args[0].bundle_id)
+        self.assertIsNone(backend.call_args_list[0].args[0].team_id)
+        self.assertEqual(backend.call_args_list[1].args[0].bundle_id, 'com.zhosix.sidekite.TEAM')
+
     def test_actual_ipa_family_clears_another_apps_stale_identity(self):
         error, backend, _, _ = self.exercise('upgrade', [
             {'bundle_id': 'com.SideStore.SideStore.TEAM', 'team_id': 'TEAM'}], 'com.SideStore.SideStore',

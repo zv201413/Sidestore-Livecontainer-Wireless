@@ -34,7 +34,7 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 ## 一次点击完成电脑端流程
 
-1. 选择 **覆盖更新已有 LC / SideStore**，或 **首次无线安装（已有配对文件）**。
+1. 选择 **覆盖更新已有 LC / SideStore / SideKite**，或 **首次无线安装（已有配对文件）**。
 2. 选择 IPA 版本，或导入本地 IPA／输入下载直链；选择 Remote Pairing 文件，填写设备 Wi-Fi 地址、Apple ID 和密码。
 3. 点击 **签名并无线安装**，阅读并确认提示。
 4. 软件先检查无线设备。覆盖更新会读取原应用标识与签名团队；首次安装会从签名结果取得标识与团队。随后执行签名、身份校验、无线安装和版本核验。
@@ -44,13 +44,15 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 ### IPA 选择与手动输入
 
-窗口提供与 iloader 相同的五个入口：**SideStore（稳定版）**、**SideStore（Nightly版）**、**LiveContainer + SideStore（稳定版）**、**LiveContainer + SideStore（Nightly版）**、**导入 IPA**。
+窗口提供六个入口：**SideStore（稳定版）**、**SideStore（Nightly）**、**LiveContainer + SideStore（稳定版）**、**LiveContainer + SideStore（Nightly）**、**SideKite（最新版）**、**导入 IPA**。按钮使用较小的常规字体、两行文字与紧凑边距，宽度按文字长度分配。
 
-选择官方版本后，下方 **IPA 路径 / 链接** 自动填入对应官方 GitHub IPA 下载地址，点击安装后由后台下载并检查 IPA 格式。稳定版指向最新正式发布，Nightly 指向最新 Nightly；下载会保存在本次任务的结果目录。独立 SideStore 会检查设备上的 SideStore，LC 一体包会检查 LiveContainer。
+选择官方版本后，下方 **IPA 路径 / 链接** 自动填入对应官方 GitHub 地址，点击安装后由后台下载并检查 IPA 格式。SideStore 和 LC 的稳定版指向最新正式发布，Nightly 指向最新 Nightly。SideKite 填入 [官方最新发布入口](https://github.com/zhosix/sidekite/releases/latest)，每次安装时通过 GitHub API 查询该发布的 IPA 附件，再下载实际安装包；版本号与附件名称写入日志，不固定版本或文件名。SideKite 要求 iOS 17 或以上，后续版本的系统条件以官方说明为准。下载会保存在本次任务的结果目录。独立 SideStore 会检查设备上的 SideStore，LC 一体包会检查 LiveContainer，SideKite 会检查 SideKite。
+
+如果最新发布没有 IPA、提供多个 IPA 无法自动确定，或 GitHub API 查询失败，软件会停止并提示重试；也可手动填写官方 IPA 下载直链。查询失败不会回退到旧版本。
 
 **导入 IPA** 打开本地文件选择器；也可以直接在输入框填写本地 IPA 的完整路径或 HTTP(S) 下载直链。修改为自定义内容后会选中“导入 IPA”；取消文件选择保留原内容。下载链接必须返回 IPA 文件，不能填写 GitHub 发布页面。下载中断或格式无效时停止安装，可查看日志后重试。
 
-切换 LC 与 SideStore 时会清空先前读取的 Bundle ID 和 Team ID，避免沿用另一应用的目标身份。安装过程中 IPA 选择和输入暂时锁定，任务结束后恢复。
+切换 LC、SideStore 与 SideKite 时会清空先前读取的 Bundle ID 和 Team ID，避免沿用另一应用的目标身份。安装过程中 IPA 选择和输入暂时锁定，任务结束后恢复。
 
 ### 夜间模式与连接信号灯
 

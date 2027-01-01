@@ -102,8 +102,7 @@ SideKite 提供签名、安装和续签功能，LC 负责运行容器应用。�
 
 ### 1. 下载并安装 SideKite
 
-- [SideKite 2.3.2 发布页](https://github.com/zhosix/sidekite/releases/tag/v2.3.2)
-- [SideKite_2.3.2.ipa](https://github.com/zhosix/sidekite/releases/download/v2.3.2/SideKite_2.3.2.ipa)
+- [SideKite 最新正式版发布页](https://github.com/zhosix/sidekite/releases/latest)，在附件中选择 IPA；电脑助手的“SideKite（最新版）”会在安装时自动查询并下载该 IPA。
 - [官方网站](https://sidekite.zhosix.com/)
 
 SideKite 本体要求 **iOS 17 或以上**，下载的是未签名 IPA，不能下载后直接打开就完成首次安装。
