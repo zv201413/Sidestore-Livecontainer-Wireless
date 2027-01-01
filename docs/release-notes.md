@@ -1,7 +1,11 @@
-LC Wireless v1.1.0 采用分栏界面与统一应用图标，支持保存 Apple ID 与密码，自动下载 SideKite 最新正式版。四个平台同时提供安装版与便携 ZIP，均内置签名工具和运行依赖。
+LC Wireless v1.2.0 采用分栏界面与统一应用图标，支持保存 Apple ID 与密码，自动下载 SideKite 最新正式版。四个平台同时提供安装版与便携 ZIP，均内置签名工具和运行依赖。
 
 ### 本次更新
 
+- 修复最大化时内容区固定宽度造成的两侧大面积留白，内容区随窗口展开，输入框仍限制合理宽度。
+- 增加“显示密码”选项，默认隐藏，勾选后显示当前输入，取消后恢复隐藏。
+- 修复配对文件菜单展开后无法正常收起的问题，支持点击外部、Esc 和再次点击入口关闭。
+- 选择 LiveContainer＋SideStore 稳定版或 Nightly 时，覆盖更新选项统一显示“覆盖更新已有 SideStore+LC”，避免与单独 SideStore 混淆。
 - 左侧集中显示账号与管理入口，右侧显示设备连接、安装应用和日志；输入框限制宽度，移除重复的常驻操作提示，官方下载来源默认折叠。
 - 支持保存、选择和删除账号与密码，密码使用系统凭据存储；“登录”按钮仅载入已保存凭据，实际 Apple 认证仍在签名安装时执行。
 - 使用统一蓝色无线设备图标，接入窗口、Windows 程序与安装包、macOS 应用包和 Linux 应用菜单。
@@ -17,10 +21,10 @@ LC Wireless v1.1.0 采用分栏界面与统一应用图标，支持保存 Apple 
 
 | 平台 | 安装包 | 校验清单 |
 | --- | --- | --- |
-| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64-setup.exe) | [SHA256SUMS-installers-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-installers-windows-x86_64.txt) |
-| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.dmg) | [SHA256SUMS-installers-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-installers-macos-arm64.txt) |
-| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.dmg) | [SHA256SUMS-installers-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-installers-macos-x86_64.txt) |
-| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.deb) | [SHA256SUMS-installers-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-installers-linux-x86_64.txt) |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64-setup.exe) | [SHA256SUMS-installers-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-windows-x86_64.txt) |
+| macOS Apple Silicon | [ARM DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.dmg) | [SHA256SUMS-installers-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-macos-arm64.txt) |
+| macOS Intel | [Intel DMG](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.dmg) | [SHA256SUMS-installers-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-macos-x86_64.txt) |
+| Ubuntu 24.04+／兼容 Debian x86_64 | [.deb](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.deb) | [SHA256SUMS-installers-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-installers-linux-x86_64.txt) |
 
 安装与卸载步骤见 [电脑助手说明](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/blob/main/docs/02-desktop.md)。Linux 安装包要求 glibc 2.39 或以上。
 
@@ -28,10 +32,10 @@ LC Wireless v1.1.0 采用分栏界面与统一应用图标，支持保存 Apple 
 
 | 平台 | 完整客户端（内置签名工具） | 校验清单 |
 | --- | --- | --- |
-| Windows x86_64 | [LCWireless-windows-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64.zip) | [SHA256SUMS-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-windows-x86_64.txt) |
-| macOS Apple Silicon（M 系列） | [LCWireless-macos-arm64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.zip) | [SHA256SUMS-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-macos-arm64.txt) |
-| macOS Intel | [LCWireless-macos-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.zip) | [SHA256SUMS-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-macos-x86_64.txt) |
-| Linux x86_64 | [LCWireless-linux-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.zip) | [SHA256SUMS-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/SHA256SUMS-linux-x86_64.txt) |
+| Windows x86_64 | [LCWireless-windows-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64.zip) | [SHA256SUMS-windows-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-windows-x86_64.txt) |
+| macOS Apple Silicon（M 系列） | [LCWireless-macos-arm64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.zip) | [SHA256SUMS-macos-arm64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-macos-arm64.txt) |
+| macOS Intel | [LCWireless-macos-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.zip) | [SHA256SUMS-macos-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-macos-x86_64.txt) |
+| Linux x86_64 | [LCWireless-linux-x86_64.zip](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.zip) | [SHA256SUMS-linux-x86_64.txt](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/SHA256SUMS-linux-x86_64.txt) |
 
 ---
 

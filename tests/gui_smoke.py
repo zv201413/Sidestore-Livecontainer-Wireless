@@ -70,6 +70,28 @@ for button in app.ipa_buttons.values():
     assert button.winfo_rootx() + button.winfo_width() <= root.winfo_rootx() + root.winfo_width()
     assert button.winfo_height() <= 2 * app.ipa_font.metrics('linespace') + 20
 
+if sys.platform.startswith('linux'):
+    # Aqua popup menus can block until user input; exercise native dismissal on Linux.
+    app.ui.open_device_pairing_menu()
+    root.update()
+    assert app.pairing_menu.winfo_ismapped()
+    app.pairing_menu.event_generate('<Escape>')
+    root.update()
+    assert not app.pairing_menu.winfo_ismapped()
+    assert root.grab_current() is not app.pairing_menu
+    app.ui.open_pairing_menu()
+    root.update()
+    app.ui.open_pairing_menu()
+    root.update()
+    assert not app.pairing_menu.winfo_ismapped()
+    app.ui.open_device_pairing_menu()
+    root.update()
+    app.pairing_menu.event_generate('<ButtonPress-1>', x=-20, y=-20)
+    app.pairing_menu.event_generate('<ButtonRelease-1>', x=-20, y=-20)
+    root.update()
+    assert not app.pairing_menu.winfo_ismapped()
+    assert root.grab_current() is not app.pairing_menu
+
 for key, (_, url, family) in IPA_PRESETS.items():
     app.values['bundle_id'].set('old-app')
     app.values['team_id'].set('old-team')
@@ -83,7 +105,8 @@ for key, (_, url, family) in IPA_PRESETS.items():
     if family != previous_family:
         assert not app.values['bundle_id'].get()
         assert not app.values['team_id'].get()
-    assert {'sidestore': 'SideStore', 'livecontainer': 'LC', 'sidekite': 'SideKite'}[family] in app.mode_buttons[0].cget('text')
+    target = {'sidestore': 'SideStore', 'livecontainer': 'SideStore+LC', 'sidekite': 'SideKite'}[family]
+    assert app.mode_buttons[0].cget('text') == '覆盖更新已有 ' + target
     assert not app.source_details.winfo_manager()
 assert '解析' in app.ui.source_hint.get()
 app.source_toggle_button.invoke()
@@ -105,9 +128,11 @@ root.update()
 assert app.log.winfo_height() >= app.log.winfo_reqheight()
 root.geometry('1800x1000')
 root.update()
-assert app.ui.workspace.winfo_width() <= 1280
+assert app.ui.workspace.winfo_width() == root.winfo_width() - 32
+assert abs(app.ui.workspace.winfo_rootx() - root.winfo_rootx() - 16) <= 1
 assert app.ui.entries['email'].winfo_width() <= 260
 assert app.ui.device_entry.winfo_width() <= 260
+assert app.ui.pairing_entry.winfo_width() <= 460
 assert app.ipa_entry.winfo_width() <= 500
 root.geometry('1000x850')
 root.update()
@@ -181,6 +206,14 @@ assert app.connection_light.itemcget(app.connection_dot, 'fill') == '#ef4444'
 app.night_button.invoke()
 app.values['email'].set('user@example.com')
 app.values['password'].set('saved-secret-for-offline-test')
+assert not app.ui.show_password.get()
+assert app.ui.entries['password'].cget('show') == '•'
+app.ui.show_password_button.invoke()
+assert app.ui.show_password.get()
+assert app.ui.entries['password'].cget('show') == ''
+assert app.values['password'].get() == 'saved-secret-for-offline-test'
+app.ui.show_password_button.invoke()
+assert app.ui.entries['password'].cget('show') == '•'
 app.ui.save_account_button.invoke()
 assert app.saved_apple_ids == ['user@example.com']
 assert credentials.get('USER@example.com') == 'saved-secret-for-offline-test'

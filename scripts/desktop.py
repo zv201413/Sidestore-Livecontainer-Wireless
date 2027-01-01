@@ -458,7 +458,7 @@ class App:
         if family != self.selected_family:
             self.mode_changed()
         self.selected_family = family
-        target = {'livecontainer': 'LC', 'sidestore': 'SideStore', 'sidekite': 'SideKite'}.get(family, '应用')
+        target = {'livecontainer': 'SideStore+LC', 'sidestore': 'SideStore', 'sidekite': 'SideKite'}.get(family, '应用')
         self.mode_buttons[0].configure(text='覆盖更新已有 ' + target)
         self.ui.update_source()
 

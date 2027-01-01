@@ -33,14 +33,14 @@
 
 | 电脑系统 | 安装版 | 便携版 |
 | --- | --- | --- |
-| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64-setup.exe) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-windows-x86_64.zip) |
-| macOS Apple Silicon（M 系列） | [DMG（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.dmg) | [ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-arm64.zip) |
-| macOS Intel | [DMG（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.dmg) | [ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-macos-x86_64.zip) |
-| Linux x86_64 | [.deb（Ubuntu 24.04+／兼容 Debian）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.deb) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.1.0/LCWireless-linux-x86_64.zip) |
+| Windows x86_64 | [Setup.exe](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64-setup.exe) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-windows-x86_64.zip) |
+| macOS Apple Silicon（M 系列） | [DMG（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.dmg) | [ZIP（ARM）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-arm64.zip) |
+| macOS Intel | [DMG（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.dmg) | [ZIP（Intel）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-macos-x86_64.zip) |
+| Linux x86_64 | [.deb（Ubuntu 24.04+／兼容 Debian）](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.deb) | [ZIP](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/download/v1.2.0/LCWireless-linux-x86_64.zip) |
 
 安装与卸载步骤见[电脑助手说明](docs/02-desktop.md)。Linux 安装包要求 glibc 2.39 或以上。
 
-[全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.1.0)。正式版通过各平台构建和启动检查，真实设备无线安装仍需验证。
+[全平台正式版与 SHA256 校验清单](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/releases/tag/v1.2.0)。正式版通过各平台构建和启动检查，真实设备无线安装仍需验证。
 
 ## 入口二：LiveContainer 的三种安装方案
 

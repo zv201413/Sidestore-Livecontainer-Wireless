@@ -277,7 +277,15 @@ class DesktopUI:
         self.delete_account_button.pack(side='right')
         ttk.Separator(frame).pack(fill='x', pady=(0, 12))
         for label, key in [('Apple ID', 'email'), ('账户密码', 'password')]:
-            self.label(frame, label, muted=True).pack(anchor='w', pady=(0, 5))
+            heading = ttk.Frame(frame, style='Card.TFrame')
+            heading.pack(fill='x', pady=(0, 5))
+            self.label(heading, label, muted=True).pack(side='left')
+            if key == 'password':
+                self.show_password = tk.BooleanVar(value=False)
+                self.show_password_button = ttk.Checkbutton(
+                    heading, text='显示密码', style='Card.TCheckbutton', variable=self.show_password,
+                    command=lambda: self.entries['password'].configure(show='' if self.show_password.get() else '•'))
+                self.show_password_button.pack(side='right')
             entry = self.entry(frame, variable=app.values[key], width=24,
                                show='•' if key == 'password' else '')
             entry.pack(fill='x', pady=(0, 12))
@@ -311,14 +319,14 @@ class DesktopUI:
         self.label(connection, textvariable=app.connection_status, muted=True).pack(side='left', padx=(4, 0))
         fields = ttk.Frame(frame, style='Card.TFrame')
         fields.pack(fill='x')
-        fields.columnconfigure(0, weight=1)
+        fields.columnconfigure(2, weight=1)
         self.label(fields, 'Remote Pairing 文件', muted=True).grid(row=0, column=0, sticky='w', pady=(0, 5))
         self.label(fields, '设备 Wi-Fi 地址', muted=True).grid(row=0, column=1, sticky='w', padx=(16, 0), pady=(0, 5))
         pairing = ttk.Frame(fields, style='Card.TFrame')
-        pairing.grid(row=1, column=0, sticky='ew')
+        pairing.grid(row=1, column=0, sticky='w')
         app.pairing_display = tk.StringVar(value='选择本设备配对文件')
         pairing_field = self.entry(pairing, variable=app.pairing_display, state='readonly', width=20)
-        pairing_field.pack(side='left', fill='x', expand=True)
+        pairing_field.pack(side='left')
         self.pairing_entry = pairing_field.entry
         app.pairing_menu = tk.Menu(self.root, tearoff=False)
         for label, command in [('选择配对文件…', lambda: app.browse('pairing_file', 'file')),
@@ -331,6 +339,9 @@ class DesktopUI:
         device_field = self.entry(fields, variable=app.values['device_ip'], width=20)
         device_field.grid(row=1, column=1, sticky='w', padx=(16, 0))
         self.device_entry = device_field.entry
+        fields.bind('<Configure>', lambda event: pairing_field.configure(
+            width=max(150, min(460, event.width-device_field.winfo_reqwidth()
+                               -app.pairing_button.winfo_reqwidth()-24))))
         self.entries['device_ip'] = self.device_entry
         app.inspect_button = self.button(frame, text='检查无线连接', command=lambda: app.start('inspect'))
         app.inspect_button.pack(anchor='w', pady=(10, 0))
@@ -340,17 +351,24 @@ class DesktopUI:
         self.app.pairing_display.set(Path(value).name if value else '选择本设备配对文件')
 
     def open_pairing_menu(self):
-        button = self.manage_pairing_button
-        try:
-            self.app.pairing_menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
-        finally:
-            self.app.pairing_menu.grab_release()
+        self.show_pairing_menu(self.manage_pairing_button)
 
     def open_device_pairing_menu(self):
-        button = self.app.pairing_button
+        self.show_pairing_menu(self.app.pairing_button)
+
+    def show_pairing_menu(self, button):
+        menu = self.app.pairing_menu
+        if menu.winfo_ismapped():
+            self.close_pairing_menu()
+            return
+        menu.bind('<Escape>', lambda _: self.close_pairing_menu() or 'break')
+        menu.tk_popup(button.winfo_rootx(), button.winfo_rooty()+button.winfo_height())
+
+    def close_pairing_menu(self):
         try:
-            self.app.pairing_menu.tk_popup(button.winfo_rootx(), button.winfo_rooty()+button.winfo_height())
-        finally:
+            self.root.tk.call('tk::MenuUnpost', self.app.pairing_menu)
+        except tk.TclError:
+            self.app.pairing_menu.unpost()
             self.app.pairing_menu.grab_release()
 
     def install_panel(self):
@@ -396,7 +414,7 @@ class DesktopUI:
         self.mode_row.pack(fill='x', pady=(12, 10))
         app.mode_buttons = [ttk.Radiobutton(self.mode_row, text=label, variable=app.values['mode'],
                                            value=mode, command=app.mode_changed, style='Card.TRadiobutton')
-                             for label, mode in [('覆盖更新已有 LC', 'upgrade'),
+                             for label, mode in [('覆盖更新已有 SideStore+LC', 'upgrade'),
                                                  ('首次无线安装（已有配对）', 'first-install')]]
         for button in app.mode_buttons:
             button.pack(side='left', padx=(0, 16))
@@ -480,7 +498,7 @@ class DesktopUI:
         ttk.Button(app.advanced, text='完成', command=app.hide_advanced).grid(row=5, column=1, sticky='e', pady=(12, 0))
 
     def resize_workspace(self, event):
-        width, height = min(1280, max(1, event.width - 32)), max(1, event.height - 32)
+        width, height = max(1, event.width - 32), max(1, event.height - 32)
         self.workspace.place_configure(width=width, height=height)
         wrap = max(240, width - self.sidebar_width - 170)
         self.source_label.configure(wraplength=wrap)
@@ -515,6 +533,7 @@ class DesktopUI:
         controls = [app.inspect_button, app.install_button, *app.mode_buttons, *app.ipa_buttons.values(),
                     app.ipa_entry, app.ipa_browse_button, app.source_toggle_button, app.pairing_button,
                     self.manage_pairing_button, self.advanced_button, self.save_account_button,
+                    self.show_password_button,
                     *self.entries.values(), *app.extra_entries]
         for widget in controls:
             widget.configure(state='disabled' if busy else 'normal')
@@ -569,6 +588,8 @@ class DesktopUI:
                   foreground=[('disabled', muted)])
         style.configure('Card.TRadiobutton', background=card, indicatorbackground=field, indicatorforeground=fg)
         style.map('Card.TRadiobutton', background=[('active', card)], foreground=[('disabled', muted)])
+        style.configure('Card.TCheckbutton', background=card, indicatorbackground=field, indicatorforeground=fg)
+        style.map('Card.TCheckbutton', background=[('active', card)], foreground=[('disabled', muted)])
         app.log.configure(background=field, foreground=fg, insertbackground=fg,
                           selectbackground=accent, selectforeground='#ffffff',
                           highlightbackground=border, highlightcolor=border, relief='flat', highlightthickness=1)

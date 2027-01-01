@@ -11,10 +11,10 @@ on:
         required: true
         type: string
       release_tag:
-        description: 'Existing target Release, for example v1.1.0'
+        description: 'Existing target Release, for example v1.2.0'
         required: true
         type: string
-        default: v1.1.0
+        default: v1.2.0
 
 permissions:
   actions: read
