@@ -65,14 +65,10 @@ def build_deb(bundle, version, output, work):
         'Name[zh_CN]=LC Wireless 无线安装助手\n'
         'Comment=Sign and install iOS apps over Wi-Fi\n'
         'Exec=/opt/lc-wireless/LCWireless\nIcon=lc-wireless\n'
-        'Terminal=false\nCategories=Utility;\nStartupNotify=true\n', encoding='utf-8')
+        'Terminal=false\nCategories=Utility;\nStartupNotify=true\nStartupWMClass=LCWireless\n', encoding='utf-8')
     icons = payload / 'usr/share/icons/hicolor/scalable/apps'
     icons.mkdir(parents=True)
-    (icons / 'lc-wireless.svg').write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-        '<rect width="64" height="64" rx="14" fill="#2563eb"/>'
-        '<path d="M15 17v30h15v-6h-9V17zm25 0a10 10 0 0 0-10 10v10a10 10 0 0 0 10 10h9v-6h-9a4 4 0 0 1-4-4V27a4 4 0 0 1 4-4h9v-6z" fill="white"/>'
-        '</svg>\n', encoding='utf-8')
+    shutil.copy2(Path(__file__).resolve().parents[1] / 'assets/icons/lc-wireless.svg', icons / 'lc-wireless.svg')
     control = payload / 'DEBIAN'
     control.mkdir()
     installed_size = sum(p.stat().st_size for p in app.rglob('*') if p.is_file() and not p.is_symlink()) // 1024
@@ -94,6 +90,7 @@ def build_windows(bundle, version, output, work):
     if not compiler:
         compiler = str(Path(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)')) / 'Inno Setup 6/ISCC.exe')
     source = str(bundle.resolve()).replace('"', '""')
+    setup_icon = Path(__file__).resolve().parents[1] / 'assets/icons/lc-wireless.ico'
     script = work / 'LCWireless.iss'
     script.write_text(rf'''[Setup]
 AppId={{{{278169D6-3291-47F3-91C7-4D3A19D4F023}}
@@ -112,6 +109,7 @@ OutputBaseFilename={output.stem}
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile={setup_icon}
 UninstallDisplayIcon={{app}}\LCWireless.exe
 CloseApplications=yes
 

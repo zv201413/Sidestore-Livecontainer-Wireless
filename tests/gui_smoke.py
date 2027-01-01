@@ -10,10 +10,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from desktop import App
 from ipa_sources import IPA_PRESETS
 
+class MemoryCredentials:
+    def __init__(self):
+        self.passwords = {}
+
+    def get(self, email):
+        return self.passwords.get(email.casefold())
+
+    def set(self, email, password):
+        self.passwords[email.casefold()] = password
+
+    def delete(self, email):
+        self.passwords.pop(email.casefold(), None)
+
 root = tk.Tk()
 temporary = tempfile.TemporaryDirectory()
 settings = Path(temporary.name) / 'settings.json'
-app = App(root, settings_path=settings)
+credentials = MemoryCredentials()
+app = App(root, settings_path=settings, credential_store=credentials)
 root.update()
 assert app.ipa_buttons['sidekite-stable'].cget('text') == 'SideKite\n最新版'
 assert root.winfo_width() >= 750
@@ -39,13 +53,13 @@ assert not app.advanced.winfo_manager()
 app.night_button.invoke()
 root.update()
 assert app.night_mode.get()
-assert app.log.cget('background') == '#15191f'
-assert app.style.lookup('TEntry', 'fieldbackground') == '#15191f'
-assert json.loads(settings.read_text()) == {'night_mode': True}
-assert app.connection_light.cget('background') == '#20242b'
-assert app.style.lookup('Install.TButton', 'background') == '#2563eb'
+assert app.log.cget('background') == '#1b1d21'
+assert app.style.lookup('TEntry', 'fieldbackground') == '#1b1d21'
+assert json.loads(settings.read_text())['night_mode'] is True
+assert app.connection_light.cget('background') == '#24262b'
+assert app.style.lookup('Install.TButton', 'background') == '#2584ff'
 app.install_button.configure(state='disabled')
-assert app.style.lookup('Install.TButton', 'background', ('disabled',)) == '#303741'
+assert app.style.lookup('Install.TButton', 'background', ('disabled',)) == '#30333a'
 app.install_button.configure(state='normal')
 root.geometry('900x850')
 root.update()
@@ -54,7 +68,7 @@ assert app.log.winfo_rooty() + app.log.winfo_height() < root.winfo_rooty() + roo
 for button in app.ipa_buttons.values():
     assert button.winfo_width() >= button.winfo_reqwidth()
     assert button.winfo_rootx() + button.winfo_width() <= root.winfo_rootx() + root.winfo_width()
-    assert button.winfo_height() <= 2 * app.ipa_font.metrics('linespace') + 16
+    assert button.winfo_height() <= 2 * app.ipa_font.metrics('linespace') + 20
 
 for key, (_, url, family) in IPA_PRESETS.items():
     app.values['bundle_id'].set('old-app')
@@ -70,6 +84,12 @@ for key, (_, url, family) in IPA_PRESETS.items():
         assert not app.values['bundle_id'].get()
         assert not app.values['team_id'].get()
     assert {'sidestore': 'SideStore', 'livecontainer': 'LC', 'sidekite': 'SideKite'}[family] in app.mode_buttons[0].cget('text')
+    assert not app.source_details.winfo_manager()
+assert '解析' in app.ui.source_hint.get()
+app.source_toggle_button.invoke()
+assert app.source_details.winfo_manager() == 'pack'
+app.source_toggle_button.invoke()
+assert not app.source_details.winfo_manager()
 
 with patch('tkinter.filedialog.askopenfilename', return_value=''):
     app.ipa_buttons['custom'].invoke()
@@ -78,8 +98,19 @@ with patch('tkinter.filedialog.askopenfilename', return_value='/tmp/imported.ipa
     app.ipa_buttons['custom'].invoke()
 assert app.values['ipa'].get() == '/tmp/imported.ipa'
 assert app.ipa_source.get() == 'custom'
+assert app.source_details.winfo_manager() == 'pack'
 app.values['ipa'].set('https://example.invalid/custom.ipa')
 assert app.ipa_source.get() == 'custom'
+root.update()
+assert app.log.winfo_height() >= app.log.winfo_reqheight()
+root.geometry('1800x1000')
+root.update()
+assert app.ui.workspace.winfo_width() <= 1280
+assert app.ui.entries['email'].winfo_width() <= 260
+assert app.ui.device_entry.winfo_width() <= 260
+assert app.ipa_entry.winfo_width() <= 500
+root.geometry('1000x850')
+root.update()
 
 record = {'UDID': 'TESTDEVICE', 'identifier': 'test-host', 'private_key': b'private', 'public_key': b'public'}
 source = Path(temporary.name) / 'Remote.mobiledevicepairing'
@@ -99,7 +130,7 @@ app.values['work_dir'].set(str(Path(temporary.name) / 'work'))
 app.pairing_menu.invoke('粘贴 XML…')
 root.update()
 assert app.pairing_dialog.winfo_exists()
-assert app.pairing_editor.cget('background') == '#15191f'
+assert app.pairing_editor.cget('background') == '#1b1d21'
 assert plistlib.loads(app.pairing_editor.get('1.0', 'end-1c').encode()) == record
 app.pairing_save_button.invoke()
 imported = Path(app.values['pairing_file'].get())
@@ -120,9 +151,9 @@ app.root.clipboard_append(plistlib.dumps(record).decode())
 app.pairing_clipboard_button.invoke()
 assert not app.pairing_error.get()
 app.night_button.invoke()
-assert app.pairing_editor.cget('background') == '#ffffff'
+assert app.pairing_editor.cget('background') == '#f7f8fb'
 app.night_button.invoke()
-assert app.pairing_editor.cget('background') == '#15191f'
+assert app.pairing_editor.cget('background') == '#1b1d21'
 app.pairing_dialog.destroy()
 assert list(imported.parent.glob('*.xml')) == [imported]
 
@@ -133,8 +164,8 @@ app.poll()
 assert app.connection_status.get() == '连接正常'
 assert app.connection_light.itemcget(app.connection_dot, 'fill') == '#22c55e'
 app.night_button.invoke()
-assert app.log.cget('background') == '#ffffff'
-assert app.style.lookup('Install.TButton', 'background') == '#1d4ed8'
+assert app.log.cget('background') == '#f7f8fb'
+assert app.style.lookup('Install.TButton', 'background') == '#2563eb'
 assert app.connection_light.itemcget(app.connection_dot, 'fill') == '#22c55e'
 app.messages.put(('exit', 1))
 app.poll()
@@ -148,10 +179,53 @@ assert app.connection_status.get() == '信息已更改'
 assert app.connection_light.itemcget(app.connection_dot, 'fill') == '#ef4444'
 
 app.night_button.invoke()
+app.values['email'].set('user@example.com')
+app.values['password'].set('saved-secret-for-offline-test')
+app.ui.save_account_button.invoke()
+assert app.saved_apple_ids == ['user@example.com']
+assert credentials.get('USER@example.com') == 'saved-secret-for-offline-test'
+assert 'saved-secret-for-offline-test' not in settings.read_text()
+app.values['password'].set('replacement-secret')
+with patch.object(app, 'save_settings', side_effect=OSError('disk full')), patch('tkinter.messagebox.showerror'):
+    app.ui.save_account_button.invoke()
+assert credentials.get('user@example.com') == 'saved-secret-for-offline-test'
+app.values['email'].set('unavailable@example.com')
+with patch.object(credentials, 'set', side_effect=RuntimeError('store unavailable')), patch('tkinter.messagebox.showerror'):
+    app.ui.save_account_button.invoke()
+assert app.saved_apple_ids == ['user@example.com']
+assert 'unavailable@example.com' not in settings.read_text()
+app.night_button.invoke()
+app.night_button.invoke()
+assert json.loads(settings.read_text())['saved_apple_ids'] == ['user@example.com']
+app.values['email'].set('another@example.com')
+app.values['password'].set('stale-password')
+app.ui.use_account_button.invoke()
+assert app.values['email'].get() == 'user@example.com'
+assert app.values['password'].get() == 'saved-secret-for-offline-test'
+assert app.process is None
+assert 'saved-secret-for-offline-test' not in app.log.get('1.0', 'end')
+with patch.object(app, 'task_running', return_value=True):
+    app.ui.set_busy(True)
+    assert app.ui.use_account_button.cget('state') == 'disabled'
+    assert app.ui.entries['password'].instate(['disabled'])
+    assert app.ui.otp_entry.instate(['!disabled'])
+app.ui.set_busy(False)
+assert app.ui.use_account_button.cget('state') == 'normal'
+assert app.cancel_button.cget('state') == 'disabled'
 second_root = tk.Toplevel(root)
-restored = App(second_root, settings_path=settings)
+restored = App(second_root, settings_path=settings, credential_store=credentials)
 assert restored.night_mode.get()
-assert restored.log.cget('background') == '#15191f'
+assert restored.log.cget('background') == '#1b1d21'
+assert restored.saved_apple_ids == ['user@example.com']
+assert restored.values['email'].get() == 'user@example.com'
+assert not restored.values['password'].get()
+restored.ui.use_account_button.invoke()
+assert restored.values['password'].get() == 'saved-secret-for-offline-test'
+restored.ui.delete_account_button.invoke()
+assert restored.saved_apple_ids == []
+assert credentials.get('user@example.com') is None
+assert not restored.values['email'].get()
+assert not restored.values['password'].get()
 second_root.destroy()
 root.destroy()
 temporary.cleanup()

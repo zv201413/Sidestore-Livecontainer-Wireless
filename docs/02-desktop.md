@@ -42,7 +42,7 @@ macOS 包未经 Developer ID 公证；Windows 安装包未做发布者代码签�
 
 正式版通过各平台的源码测试、编译、打包和启动检查；真实设备上的签名、首次安装与覆盖更新仍需验证。
 
-本版本：[v1.1.0 源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/v1.1.0) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)。
+当前发布附件由 `main` 的成功构建更新：[当前源码](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/tree/main) · [全平台构建与发布记录](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml)。
 
 Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。macOS 使用 `shasum -a 256`，Windows PowerShell 使用 `Get-FileHash -Algorithm SHA256`，与对应清单比较。
 
@@ -57,6 +57,16 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 **SideKite 尚未安装且没有配对文件时，先用 iLoader 经 USB 安装，或先生成 Remote Pairing。**当前助手的“首次无线安装”要求配对已经准备好，不能用“SideKite（最新版）”入口直接创建初始配对。iLoader 通过 USB 连接并信任电脑后，可导入官方 IPA 签名安装；后续导出有效 Remote Pairing 才能用于助手。具体步骤见[无配对文件时的首次安装选择](01-prepare.md#sidekite-首次安装没有配对文件时怎么选)。
 
+## 分栏界面与保存账号
+
+左侧为 Apple ID 与管理入口，右侧为设备连接、安装应用和任务日志。输入框限制在各自区域内，大窗口下也不会横跨整屏。高级选项在独立窗口中打开，主界面保留主要操作。
+
+1. 在左侧填写 Apple ID 与账户密码，点击 **保存账号与密码**。
+2. 后续在已保存的账号列表中选择账号，点击 **登录**，将保存的账号与密码载入输入框。这一步不连接 Apple；真正认证在“签名并无线安装”的后台签名阶段执行。
+3. **删除**移除选中账号及保存的密码。保存、选择与删除不会签名或安装应用。
+
+账号列表与夜间模式记录在用户目录的 `LCWireless/ui-settings.json`。密码通过系统凭据存储保存：Windows 凭据管理器、macOS 钥匙串或 Linux Secret Service。设置文件不写入密码；系统凭据存储不可用或被锁定时，软件会提示解锁后重试。凭据属于当前电脑，复制便携 ZIP 不会同时迁移密码。
+
 ## 一次点击完成电脑端流程
 
 1. 选择 **覆盖更新已有 LC / SideStore / SideKite**，或 **首次无线安装（已有配对文件）**。
@@ -69,9 +79,9 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 ### IPA 选择与手动输入
 
-窗口提供六个入口：**SideStore（稳定版）**、**SideStore（Nightly）**、**LiveContainer + SideStore（稳定版）**、**LiveContainer + SideStore（Nightly）**、**SideKite（最新版）**、**导入 IPA**。按钮使用较小的常规字体、两行文字与紧凑边距，宽度按文字长度分配。
+窗口提供六个入口：**SideStore（稳定版）**、**SideStore（Nightly）**、**LiveContainer + SideStore（稳定版）**、**LiveContainer + SideStore（Nightly）**、**SideKite（最新版）**、**导入 IPA**。按钮按应用分为三列、两行，选中版本使用蓝色突出。
 
-选择官方版本后，下方 **IPA 路径 / 链接** 自动填入对应官方 GitHub 地址，点击安装后由后台下载并检查 IPA 格式。SideStore 和 LC 的稳定版指向最新正式发布，Nightly 指向最新 Nightly。SideKite 填入 [官方最新发布入口](https://github.com/zhosix/sidekite/releases/latest)，每次安装时通过 GitHub API 查询该发布的 IPA 附件，再下载实际安装包；版本号与附件名称写入日志，不固定版本或文件名。SideKite 要求 iOS 17 或以上，后续版本的系统条件以官方说明为准。下载会保存在本次任务的结果目录。独立 SideStore 会检查设备上的 SideStore，LC 一体包会检查 LiveContainer，SideKite 会检查 SideKite。
+选择官方版本后，软件自动选用对应官方来源；点击 **查看来源**才展开路径／下载地址，点击安装后由后台下载并检查 IPA 格式。SideStore 和 LC 的稳定版指向最新正式发布，Nightly 指向最新 Nightly。SideKite 选用 [官方最新发布入口](https://github.com/zhosix/sidekite/releases/latest)，每次安装时通过 GitHub API 查询该发布的 IPA 附件，再下载实际安装包；因此这一预设入口不需要以 `.ipa` 结尾。版本号与附件名称写入日志，不固定版本或文件名。SideKite 要求 iOS 17 或以上，后续版本的系统条件以官方说明为准。下载会保存在本次任务的结果目录。独立 SideStore 会检查设备上的 SideStore，LC 一体包会检查 LiveContainer，SideKite 会检查 SideKite。
 
 如果最新发布没有 IPA、提供多个 IPA 无法自动确定，或 GitHub API 查询失败，软件会停止并提示重试；也可手动填写官方 IPA 下载直链。查询失败不会回退到旧版本。
 
@@ -81,11 +91,11 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 ### 夜间模式与连接信号灯
 
-窗口右上角的 **夜间模式** 可随时切换，输入框、按钮与日志区一起调整。软件会记住上次选择，仅保存界面偏好。
+窗口右上角的 **夜间模式** 可随时切换，输入框、按钮与日志区一起调整，并记住上次选择。
 
 **签名并无线安装** 使用蓝色主按钮、白色粗体文字，方便在两种主题下找到安装入口。
 
-**检查无线连接 / 读取原应用** 旁的信号灯在成功读取设备后显示绿色；尚未检查、检查中、任务失败或取消时显示红色，并附有状态文字。修改设备地址、配对文件或端口后，需要重新检查。绿灯表示本次连接检查成功，不代表签名、安装或设备端续签已经完成。
+设备连接区的信号灯在 **检查无线连接** 成功读取设备后显示绿色；尚未检查、检查中、任务失败、取消或连接信息变更时显示红色，并附有状态文字。修改设备地址、配对文件或端口后，需要重新检查。绿灯表示本次连接检查成功，不代表签名、安装或设备端续签已经完成。
 
 ### 粘贴、导出或复制 XML 配对文件
 
@@ -111,7 +121,7 @@ XML 是同一配对记录的文本 plist，保留全部字段和密钥数据，�
 
 ## 安装结果与设备端收尾
 
-每次任务保存签名后的 LiveContainer.app、SideStore.app 或 Application.app，以及 installation-receipt.json。使用下载链接时也保存原始 input.ipa。覆盖更新另保存 config-backup/manifest.json；首次安装没有原应用配置备份。自动备份仅包含小型配置文件，不能代替完整应用数据备份。
+每次任务保存签名后的 LiveContainer.app、SideStore.app、SideKite.app 或 Application.app，以及 installation-receipt.json。使用下载链接时也保存原始 input.ipa。覆盖更新另保存 config-backup/manifest.json；首次安装没有原应用配置备份。自动备份仅包含小型配置文件，不能代替完整应用数据备份。
 
 安装完成后，在设备上按提示信任应用、核对配对文件并登录独立或内置 SideStore；手动 Refresh，确认有效期延长。电脑端“一步完成”不代替这些设备端首次设置。
 

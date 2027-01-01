@@ -29,9 +29,14 @@ subprocess.run(common + ['--onefile', '--console', '--name', 'LCWirelessWorker',
                '--add-binary', f'{inputs / ("isidecli" + exe)}{os.pathsep}bin'] + collect + ['scripts/worker.py'], check=True)
 worker = root / 'build/worker-dist' / ('LCWirelessWorker' + exe)
 subprocess.run([str(worker), '--self-test'], check=True)
+icons = root / 'assets/icons'
+gui_options = ['--add-data', f'{icons / "lc-wireless-48.png"}{os.pathsep}assets/icons',
+               '--add-data', f'{icons / "lc-wireless-256.png"}{os.pathsep}assets/icons']
+if sys.platform in ('win32', 'darwin'):
+    gui_options += ['--icon', str(icons / ('lc-wireless.ico' if sys.platform == 'win32' else 'lc-wireless.icns'))]
 subprocess.run(common + ['--onedir', '--windowed', '--name', 'LCWireless',
                '--workpath', 'build/gui-build', '--add-binary', f'{worker}{os.pathsep}bin']
-               + collect + ['scripts/desktop.py'], check=True)
+               + gui_options + collect + ['--collect-all', 'keyring', 'scripts/desktop.py'], check=True)
 
 bundle = root / 'dist' / ('LCWireless.app' if sys.platform == 'darwin' else 'LCWireless')
 documentation = bundle / 'Contents/Resources' if sys.platform == 'darwin' else bundle

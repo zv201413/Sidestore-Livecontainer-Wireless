@@ -134,9 +134,11 @@ def upgrade_identity(apps, bundle_id=None, team_id=None):
 
 
 class App:
-    def __init__(self, root, settings_path=None):
+    def __init__(self, root, settings_path=None, credential_store=None):
         import tkinter as tk
         from tkinter import font, ttk
+        from desktop_ui import DesktopUI
+        from saved_credentials import CredentialStore
         self.tk, self.ttk, self.root = tk, ttk, root
         self.messages = queue.Queue()
         self.process = None
@@ -145,10 +147,23 @@ class App:
         self.settings_path = Path(settings_path) if settings_path else Path.home() / 'LCWireless' / 'ui-settings.json'
         try:
             settings = json.loads(self.settings_path.read_text(encoding='utf-8'))
-            night_mode = isinstance(settings, dict) and settings.get('night_mode') is True
+            if not isinstance(settings, dict):
+                settings = {}
         except (OSError, ValueError):
-            night_mode = False
-        self.night_mode = tk.BooleanVar(value=night_mode)
+            settings = {}
+        self.settings = settings
+        raw_ids = settings.get('saved_apple_ids', [])
+        self.saved_apple_ids = []
+        if isinstance(raw_ids, list):
+            for value in raw_ids:
+                if isinstance(value, str) and value.strip() and not any(
+                        value.strip().casefold() == email.casefold() for email in self.saved_apple_ids):
+                    self.saved_apple_ids.append(value.strip())
+        last = settings.get('last_apple_id', '')
+        last = next((email for email in self.saved_apple_ids if isinstance(last, str)
+                     and email.casefold() == last.casefold()), '')
+        self.credential_store = credential_store if credential_store is not None else CredentialStore()
+        self.night_mode = tk.BooleanVar(value=settings.get('night_mode') is True)
         self.style = ttk.Style(root)
         self.style.theme_use('clam')
         self.action_font = font.nametofont('TkDefaultFont', root=root).copy()
@@ -157,119 +172,153 @@ class App:
         size = self.ipa_font.cget('size')
         self.ipa_font.configure(size=max(8, size - 1) if size > 0 else min(-10, size + 1), weight='normal')
         root.title('LC Wireless · 无线安装助手')
-        root.geometry('1000x900')
-        root.minsize(900, 850)
+        root.geometry('1200x850')
         self.values = {key: tk.StringVar(value=value) for key, value in {
             'ipa': '', 'pairing_file': '', 'device_ip': '', 'port': '0', 'mode': 'upgrade',
-            'bundle_id': '', 'team_id': '', 'email': '', 'password': '',
+            'bundle_id': '', 'team_id': '', 'email': last, 'password': '',
             'anisette_server': 'ani.iloader.app', 'work_dir': str(Path.home() / 'LCWireless'),
         }.items()}
         self.ipa_source = tk.StringVar(value='custom')
+        self.source_details_visible = tk.BooleanVar(value=False)
         self.selected_family = 'livecontainer'
-        body = ttk.Frame(root, padding=20)
-        body.pack(fill='both', expand=True)
-        heading = ttk.Frame(body)
-        heading.pack(fill='x')
-        ttk.Label(heading, text='LC Wireless', font=('', 23, 'bold')).pack(side='left')
-        self.night_button = ttk.Checkbutton(heading, text='夜间模式', variable=self.night_mode,
-                                           command=self.toggle_night_mode)
-        self.night_button.pack(side='right')
-        ttk.Label(body, text='自动检查 → 电脑签名 → 无线安装 → 核验结果', font=('', 12)).pack(anchor='w', pady=(4, 12))
-        ttk.Label(body, text='选择 IPA 版本或导入文件，选用本设备配对文件，填写设备地址及账号。').pack(anchor='w')
-        modes = ttk.Frame(body)
-        modes.pack(fill='x', pady=(8, 0))
-        self.mode_buttons = [ttk.Radiobutton(modes, text=label, variable=self.values['mode'],
-                                           value=mode, command=self.mode_changed)
-                             for label, mode in [('覆盖更新已有 LC', 'upgrade'),
-                                                 ('首次无线安装（已有配对文件）', 'first-install')]]
-        for button in self.mode_buttons:
-            button.pack(side='left', padx=(0, 16))
-        form = ttk.Frame(body)
-        form.pack(fill='x', pady=12)
-        form.columnconfigure(1, weight=1)
-        self.add_ipa_selector(form)
-        rows = [('Remote Pairing 文件', 'pairing_file', 'file'),
-                ('设备 Wi-Fi 地址', 'device_ip', None),
-                ('签名 Apple ID', 'email', None), ('Apple 账户密码', 'password', None)]
-        self.add_rows(form, rows, start_row=3)
-        self.advanced = ttk.Frame(body)
-        self.advanced.columnconfigure(1, weight=1)
-        advanced_rows = [('应用 Bundle ID（通常自动）', 'bundle_id', None),
-                         ('签名 Team ID（通常自动）', 'team_id', None),
-                         ('配对端口（0 = 自动）', 'port', None),
-                         ('电脑 Anisette 服务器', 'anisette_server', None),
-                         ('备份与结果目录', 'work_dir', 'dir')]
-        self.add_rows(self.advanced, advanced_rows)
-        ttk.Button(body, text='高级选项（应用标识、端口、服务器）', command=self.toggle_advanced).pack(anchor='w')
-        self.advanced_anchor = ttk.Label(body, text='更新请用原签名账号。首次安装也需本设备的有效 Remote Pairing。')
-        self.advanced_anchor.pack(anchor='w', pady=(8, 0))
-        self.add_controls(body)
+        self.extra_entries = []
+        self.ui = DesktopUI(self, resources())
         self.apply_theme()
         self.values['ipa'].trace_add('write', self.ipa_changed)
         self.ipa_changed()
         for key in ('pairing_file', 'device_ip', 'port'):
             self.values[key].trace_add('write', self.connection_changed)
+        root.update_idletasks()
+        minimum_width = self.ui.sidebar_width + 20 + 32 + 32 + 3 * (
+            max(button.winfo_reqwidth() for button in self.ipa_buttons.values()) + 8)
+        panels = self.ui.panels
+        main_height = sum(panel.winfo_reqheight() for panel in panels[2:4]) + 32
+        log_height = panels[4].content.winfo_reqheight() + 32
+        source_height = self.source_details.winfo_reqheight() + 10
+        root.minsize(max(980, minimum_width), max(800, main_height + log_height + source_height + 110))
+        root.after(100, self.poll)
+        root.protocol('WM_DELETE_WINDOW', self.close)
+
+    def task_running(self):
+        return self.process is not None and self.process.poll() is None
 
     def apply_theme(self):
-        dark = self.night_mode.get()
-        bg, fg = ('#20242b', '#edf0f5') if dark else ('#f2f3f5', '#20242b')
-        field = '#15191f' if dark else '#ffffff'
-        button = '#303741' if dark else '#e4e8ed'
-        active = '#414e60' if dark else '#d3ddeb'
-        border = '#586372' if dark else '#aab3bf'
-        disabled = '#9da7b5' if dark else '#687382'
-        self.root.configure(background=bg)
-        self.style.configure('.', background=bg, foreground=fg, fieldbackground=field,
-                             bordercolor=border, lightcolor=border, darkcolor=border,
-                             selectbackground='#315e9e', selectforeground='#ffffff')
-        self.style.configure('TButton', background=button, padding=(7, 4))
-        self.style.map('TButton', background=[('disabled', bg), ('pressed', active), ('active', active)],
-                       foreground=[('disabled', disabled)])
-        self.style.configure('TMenubutton', background=button, padding=(7, 4), arrowcolor=fg)
-        self.style.map('TMenubutton', background=[('disabled', bg), ('pressed', active), ('active', active)],
-                       foreground=[('disabled', disabled)], arrowcolor=[('disabled', disabled)])
-        accent = '#2563eb' if dark else '#1d4ed8'
-        self.style.configure('Install.TButton', background=accent, foreground='#ffffff',
-                             font=self.action_font, padding=(14, 7), bordercolor=accent,
-                             lightcolor=accent, darkcolor=accent, focuscolor='#ffffff')
-        self.style.map('Install.TButton',
-                       background=[('disabled', button), ('pressed', '#1e3a8a'), ('active', '#1e40af')],
-                       foreground=[('disabled', disabled), ('!disabled', '#ffffff')],
-                       bordercolor=[('disabled', border), ('!disabled', accent)],
-                       lightcolor=[('disabled', border), ('!disabled', accent)],
-                       darkcolor=[('disabled', border), ('!disabled', accent)])
-        self.style.configure('TEntry', insertcolor=fg, padding=2)
-        self.style.configure('IPA.TButton', font=self.ipa_font, padding=(6, 4), anchor='center')
-        self.style.map('IPA.TButton', background=[('disabled', bg), ('selected', active), ('active', active)],
-                       foreground=[('disabled', disabled)],
-                       bordercolor=[('selected', accent)], lightcolor=[('selected', accent)],
-                       darkcolor=[('selected', accent)])
-        self.style.map('TEntry', fieldbackground=[('disabled', button), ('readonly', button)],
-                       foreground=[('disabled', disabled)])
-        for name in ('TCheckbutton', 'TRadiobutton'):
-            self.style.configure(name, indicatorbackground=field, indicatorforeground=fg)
-            self.style.map(name, background=[('active', bg)], foreground=[('disabled', disabled)],
-                           indicatorbackground=[('disabled', button), ('active', active)])
-        self.log.configure(background=field, foreground=fg, insertbackground=fg,
-                           selectbackground='#315e9e', selectforeground='#ffffff',
-                           highlightbackground=border, highlightcolor=border, relief='flat',
-                           highlightthickness=1)
-        self.connection_light.configure(background=bg)
-        self.pairing_menu.configure(background=button, foreground=fg, activebackground=active,
-                                    activeforeground=fg, disabledforeground=disabled, selectcolor=fg)
-        if self.pairing_dialog is not None and self.pairing_dialog.winfo_exists():
-            self.pairing_dialog.configure(background=bg)
-            self.pairing_editor.configure(background=field, foreground=fg, insertbackground=fg,
-                                          selectbackground='#315e9e', selectforeground='#ffffff',
-                                          highlightbackground=border, highlightcolor=border)
+        self.ui.apply_theme()
+
+    def save_settings(self):
+        import tempfile
+        self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+        data = dict(self.settings)
+        email = self.values['email'].get().strip()
+        data.update(night_mode=self.night_mode.get(), saved_apple_ids=list(self.saved_apple_ids),
+                    last_apple_id=next((saved for saved in self.saved_apple_ids
+                                       if saved.casefold() == email.casefold()), ''))
+        fd, name = tempfile.mkstemp(prefix='.ui-settings-', dir=self.settings_path.parent)
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as output:
+                json.dump(data, output, ensure_ascii=False)
+            os.replace(name, self.settings_path)
+            self.settings = data
+        finally:
+            Path(name).unlink(missing_ok=True)
 
     def toggle_night_mode(self):
         self.apply_theme()
         try:
-            self.settings_path.parent.mkdir(parents=True, exist_ok=True)
-            self.settings_path.write_text(json.dumps({'night_mode': self.night_mode.get()}), encoding='utf-8')
+            self.save_settings()
         except OSError:
-            self.append('夜间模式已切换，但无法保存偏好；下次启动将使用默认模式。')
+            self.append('夜间模式已切换，但无法保存偏好。')
+
+    def save_account(self):
+        from tkinter import messagebox
+        if self.task_running():
+            return
+        email, password = self.values['email'].get().strip(), self.values['password'].get()
+        if not email or any(character.isspace() for character in email):
+            messagebox.showerror('保存账号', '请填写有效的 Apple ID。', parent=self.root)
+            return
+        try:
+            previous = self.credential_store.get(email)
+            password = password or previous
+            if not password:
+                messagebox.showerror('保存账号', '请填写账号密码后保存。', parent=self.root)
+                return
+            self.credential_store.set(email, password)
+        except Exception:
+            messagebox.showerror('无法保存密码', '无法访问系统凭据存储，请解锁系统钥匙串后重试。', parent=self.root)
+            return
+        old_ids = list(self.saved_apple_ids)
+        if not any(saved.casefold() == email.casefold() for saved in self.saved_apple_ids):
+            self.saved_apple_ids.append(email)
+        try:
+            self.save_settings()
+        except OSError:
+            self.saved_apple_ids = old_ids
+            try:
+                self.credential_store.set(email, previous) if previous is not None else self.credential_store.delete(email)
+            except Exception:
+                pass
+            messagebox.showerror('保存失败', '无法保存账号列表，请检查设置目录权限。', parent=self.root)
+            return
+        self.ui.refresh_accounts(email)
+        self.apply_theme()
+        self.append('已保存账号与密码。')
+
+    def use_account(self):
+        from tkinter import messagebox
+        if self.task_running():
+            return
+        email = self.ui.selected_account()
+        if email is None:
+            return
+        try:
+            password = self.credential_store.get(email)
+        except Exception:
+            messagebox.showerror('无法载入账号', '无法访问系统凭据存储，请解锁系统钥匙串后重试。', parent=self.root)
+            return
+        if password is None:
+            messagebox.showerror('缺少保存的密码', '请重新填写密码并保存账号。', parent=self.root)
+            return
+        self.values['email'].set(email)
+        self.values['password'].set(password)
+        try:
+            self.save_settings()
+        except OSError:
+            self.append('账号凭据已载入，但无法保存选择偏好。')
+        self.append('已载入保存的账号凭据；安装时完成 Apple 认证。')
+
+    def delete_account(self):
+        from tkinter import messagebox
+        if self.task_running():
+            return
+        email = self.ui.selected_account()
+        if email is None:
+            return
+        try:
+            password = self.credential_store.get(email)
+            self.credential_store.delete(email)
+        except Exception:
+            messagebox.showerror('无法删除账号', '无法访问系统凭据存储，请解锁系统钥匙串后重试。', parent=self.root)
+            return
+        old_ids = list(self.saved_apple_ids)
+        self.saved_apple_ids = [saved for saved in old_ids if saved.casefold() != email.casefold()]
+        try:
+            self.save_settings()
+        except OSError:
+            self.saved_apple_ids = old_ids
+            try:
+                if password is not None:
+                    self.credential_store.set(email, password)
+            except Exception:
+                pass
+            messagebox.showerror('删除失败', '无法更新账号列表，请检查设置目录权限。', parent=self.root)
+            return
+        if self.values['email'].get().strip().casefold() == email.casefold():
+            self.values['email'].set('')
+            self.values['password'].set('')
+        self.ui.refresh_accounts()
+        self.apply_theme()
+        self.append('已删除保存的账号与密码。')
 
     def pairing_source(self):
         source = self.values['pairing_file'].get().strip()
@@ -387,52 +436,40 @@ class App:
     def connection_changed(self, *_):
         self.set_connection(False, '待检查')
 
-    def add_ipa_selector(self, form):
-        ttk = self.ttk
-        choices = ttk.Frame(form)
-        choices.grid(row=0, column=0, columnspan=3, sticky='ew', pady=(0, 4))
-        self.ipa_buttons = {}
-        labels = [(key, preset[0])
-                  for key, preset in IPA_PRESETS.items()] + [('custom', '导入 IPA')]
-        for index, (key, label) in enumerate(labels):
-            choices.columnconfigure(index, weight=1)
-            button = ttk.Button(choices, text=label, style='IPA.TButton', width=0,
-                                command=lambda k=key: self.select_ipa(k))
-            button.grid(row=0, column=index, sticky='nsew', padx=(0 if index == 0 else 4, 0))
-            self.ipa_buttons[key] = button
-        ttk.Label(form, text='IPA 路径 / 链接').grid(row=1, column=0, sticky='w', padx=(0, 12), pady=4)
-        self.ipa_entry = ttk.Entry(form, textvariable=self.values['ipa'])
-        self.ipa_entry.grid(row=1, column=1, sticky='ew', pady=4)
-        self.ipa_browse_button = ttk.Button(form, text='选择文件…', command=lambda: self.browse('ipa', 'file'))
-        self.ipa_browse_button.grid(row=1, column=2, padx=(8, 0))
-        ttk.Label(form, text='可输入本地 IPA 路径或下载直链；官方预设在安装时自动下载。').grid(
-            row=2, column=1, columnspan=2, sticky='w', pady=(0, 4))
-
     def select_ipa(self, key):
         if key == 'custom':
+            self.source_details_visible.set(True)
+            self.ui.update_source()
             self.browse('ipa', 'file')
             self.ipa_entry.focus_set()
         else:
+            self.source_details_visible.set(False)
             self.values['ipa'].set(IPA_PRESETS[key][1])
 
     def ipa_changed(self, *_):
         source = self.values['ipa'].get().strip()
         key = next((key for key, preset in IPA_PRESETS.items() if source == preset[1]), 'custom')
         self.ipa_source.set(key)
+        if key == 'custom' and source:
+            self.source_details_visible.set(True)
         for name, button in self.ipa_buttons.items():
-            button.state(['selected'] if name == key else ['!selected'])
+            button.state(['selected'] if name == key and source else ['!selected'])
         family = source_family(source)
         if family != self.selected_family:
             self.mode_changed()
         self.selected_family = family
         target = {'livecontainer': 'LC', 'sidestore': 'SideStore', 'sidekite': 'SideKite'}.get(family, '应用')
         self.mode_buttons[0].configure(text='覆盖更新已有 ' + target)
+        self.ui.update_source()
 
     def add_rows(self, form, rows, start_row=0):
         ttk = self.ttk
         for index, (label, key, browse) in enumerate(rows, start=start_row):
             ttk.Label(form, text=label).grid(row=index, column=0, sticky='w', padx=(0, 12), pady=4)
-            ttk.Entry(form, textvariable=self.values[key], show='•' if key == 'password' else '').grid(row=index, column=1, sticky='ew', pady=4)
+            entry = ttk.Entry(form, textvariable=self.values[key], show='•' if key == 'password' else '',
+                              style='Advanced.TEntry')
+            entry.grid(row=index, column=1, sticky='ew', pady=4)
+            self.extra_entries.append(entry)
             if browse:
                 if key == 'pairing_file':
                     self.pairing_menu = self.tk.Menu(self.root, tearoff=False)
@@ -450,45 +487,21 @@ class App:
         self.values['bundle_id'].set('')
         self.values['team_id'].set('')
 
+    def toggle_source_details(self):
+        self.source_details_visible.set(not bool(self.source_details.winfo_manager()))
+        self.ui.update_source()
+
     def toggle_advanced(self):
         if self.advanced.winfo_manager():
-            self.advanced.pack_forget()
+            self.hide_advanced()
         else:
-            self.advanced.pack(fill='x', before=self.advanced_anchor, pady=8)
+            self.advanced.pack(fill='both', expand=True)
+            self.advanced_dialog.deiconify()
+            self.advanced_dialog.lift()
 
-    def add_controls(self, body):
-        tk, ttk, root = self.tk, self.ttk, self.root
-        ttk.Label(body, text='密码只用于本次进程。配对文件、备份和回执留在本机。').pack(anchor='w')
-        buttons = ttk.Frame(body)
-        buttons.pack(fill='x', pady=12)
-        self.inspect_button = ttk.Button(buttons, text='检查无线连接 / 读取原应用', command=lambda: self.start('inspect'))
-        self.inspect_button.pack(side='left')
-        connection = ttk.Frame(buttons)
-        connection.pack(side='left', padx=(8, 0))
-        self.connection_light = tk.Canvas(connection, width=16, height=16, highlightthickness=0)
-        self.connection_light.pack(side='left')
-        self.connection_dot = self.connection_light.create_oval(3, 3, 13, 13, fill='#ef4444', outline='')
-        self.connection_status = tk.StringVar(value='未检查')
-        ttk.Label(connection, textvariable=self.connection_status).pack(side='left', padx=(4, 0))
-        self.install_button = ttk.Button(buttons, text='签名并无线安装', style='Install.TButton',
-                                        command=lambda: self.start('install'))
-        self.install_button.pack(side='left', padx=10)
-        ttk.Button(buttons, text='取消任务', command=self.cancel).pack(side='right')
-        self.status = tk.StringVar(value='选择 IPA 和安装模式，填写设备地址与账号，再点击签名并无线安装。')
-        ttk.Label(body, textvariable=self.status, wraplength=780).pack(anchor='w', pady=(0, 8))
-        footer = ttk.Frame(body)
-        footer.pack(side='bottom', fill='x')
-        otp = ttk.Frame(footer)
-        otp.pack(fill='x', pady=(12, 0))
-        ttk.Label(otp, text='双重验证码 / 认证指令').pack(side='left')
-        self.otp = tk.StringVar()
-        ttk.Entry(otp, textvariable=self.otp, width=24).pack(side='left', padx=10)
-        ttk.Button(otp, text='发送', command=self.send_otp).pack(side='left')
-        ttk.Label(footer, text='安装中取消可能留下已执行的设备变更；再次操作前先检查版本。').pack(anchor='w', pady=(8, 0))
-        self.log = tk.Text(body, height=6, wrap='word', state='disabled')
-        self.log.pack(fill='both', expand=True)
-        root.after(100, self.poll)
-        root.protocol('WM_DELETE_WINDOW', self.close)
+    def hide_advanced(self):
+        self.advanced.pack_forget()
+        self.advanced_dialog.withdraw()
 
     def browse(self, key, kind):
         from tkinter import filedialog
@@ -534,12 +547,7 @@ class App:
         self.connection_target = self.current_connection_target()
         self.set_connection(False, '检查中')
         self.values['password'].set('')
-        self.inspect_button.configure(state='disabled')
-        self.install_button.configure(state='disabled')
-        for button in self.mode_buttons:
-            button.configure(state='disabled')
-        for button in [*self.ipa_buttons.values(), self.ipa_entry, self.ipa_browse_button]:
-            button.configure(state='disabled')
+        self.ui.set_busy(True)
         self.status.set('任务进行中…')
         process = self.process
         def read():
@@ -553,12 +561,7 @@ class App:
             while True:
                 kind, value = self.messages.get_nowait()
                 if kind == 'exit':
-                    self.inspect_button.configure(state='normal')
-                    self.install_button.configure(state='normal')
-                    for button in self.mode_buttons:
-                        button.configure(state='normal')
-                    for button in [*self.ipa_buttons.values(), self.ipa_entry, self.ipa_browse_button]:
-                        button.configure(state='normal')
+                    self.ui.set_busy(False)
                     if value:
                         self.set_connection(False, '任务失败')
                         self.status.set('任务未完成，请查看日志；如已开始安装，先检查设备版本。')
@@ -635,9 +638,14 @@ if __name__ == '__main__':
             sys.exit(1)
     else:
         import tkinter as tk
-        root = tk.Tk()
+        root = tk.Tk(className='LCWireless')
         app = App(root)
         if os.environ.get('LC_WIRELESS_SMOKE') == '1':
+            from saved_credentials import CredentialStore
+            backend = CredentialStore()._backend()
+            if not all(callable(getattr(backend, name, None)) for name in
+                       ('get_password', 'set_password', 'delete_password')):
+                raise RuntimeError('Missing bundled credential store API')
             import plistlib
             import tempfile
             from wifi_connection import load_record
