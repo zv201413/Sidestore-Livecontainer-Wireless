@@ -15,6 +15,47 @@ import desktop
 
 
 class DesktopWorkerTests(unittest.TestCase):
+    def exercise_login(self, code=0):
+        config = dict(action='login', email='offline@example.invalid',
+                      password='offline-login-secret', anisette_server='test.invalid')
+        with tempfile.TemporaryDirectory() as temp:
+            signer = Path(temp) / 'signer'
+            signer.touch()
+            captured = {}
+            def launch(command, **kwargs):
+                captured.update(command=command, env=dict(kwargs['env']), stdin=kwargs['stdin'])
+                return SimpleNamespace(stdout=io.StringIO('Enter the 2FA code sent to your devices:\n'
+                                                         'offline-login-secret\n'), wait=lambda: code)
+            with patch('sys.stdin', io.StringIO(json.dumps(config) + '\n')), \
+                    patch('desktop.signer_path', return_value=signer), \
+                    patch('desktop.subprocess.Popen', side_effect=launch), \
+                    patch('desktop.emit') as events, \
+                    patch('wireless.run', side_effect=AssertionError('Login must not access a device')):
+                try:
+                    desktop.worker()
+                except RuntimeError as exc:
+                    error = exc
+                else:
+                    error = None
+        return captured, events, error
+
+    def test_login_authenticates_without_ipa_or_pairing_and_redacts_password(self):
+        captured, events, error = self.exercise_login()
+        self.assertIsNone(error)
+        self.assertIn('--verify-only', captured['command'])
+        self.assertEqual(captured['command'][3:5], ['auth', 'login'])
+        self.assertNotIn('offline-login-secret', str(captured['command']))
+        self.assertEqual(captured['env']['APPLE_PASSWORD'], 'offline-login-secret')
+        self.assertNotIn('offline-login-secret', str(events.call_args_list))
+        events.assert_any_call('auth_challenge', text='需要 Apple 双重验证码，请在下方输入并发送。')
+        events.assert_any_call('authentication', success=True)
+
+    def test_login_failure_is_not_reported_as_success(self):
+        _, events, error = self.exercise_login(code=1)
+        self.assertIn('Apple 认证未通过', str(error))
+        events.assert_any_call('authentication', success=False)
+        self.assertNotIn(unittest.mock.call('authentication', success=True), events.call_args_list)
+
     def exercise(self, mode, apps, bundle_id='com.kdt.livecontainer', config_overrides=None):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

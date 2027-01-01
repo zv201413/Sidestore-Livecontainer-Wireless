@@ -6,7 +6,7 @@
 
 基线：`29395333e5142c28032e1edeeaafa3913bf68350`，本机保留的基线归档用于生成修改补丁。源码副本在 `vendor/isideload/`，上游 MIT 许可证和 Copyright (c) 2026 nab138 原样保留。
 
-修改包括：命令行显式输出路径、按所选账号显式读取本机 iLoader keyring、按 EXPECTED_TEAM_ID 选择原团队、可覆盖的 Anisette 客户端字段、保留 iLoader 证书存储及 machine name、证书上限时停止。源码差异在 `patches/isideload-lc-public.patch`。
+修改包括：命令行显式输出路径、按所选账号显式读取本机 iLoader keyring、按 EXPECTED_TEAM_ID 选择原团队、可覆盖的 Anisette 客户端字段、保留 iLoader 证书存储及 machine name、证书上限时停止，以及 `auth login --verify-only` 验证账号与开发者会话而不替换现有会话凭据。源码差异在 `patches/isideload-lc-public.patch`。
 
 原签名二进制及临时任务脚本没有作为发布软件上传；发布工具从本仓库源码在 GitHub Actions 重新构建。新软件版本为 `isidecli 0.2.0-lc.1`。
 

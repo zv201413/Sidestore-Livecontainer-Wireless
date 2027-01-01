@@ -254,7 +254,10 @@ class DesktopUI:
         panel = self.panel(parent)
         panel.pack(fill='x')
         frame = panel.content
-        self.label(frame, 'Apple ID', heading=True).pack(anchor='w', pady=(0, 12))
+        heading = ttk.Frame(frame, style='Card.TFrame')
+        heading.pack(fill='x', pady=(0, 12))
+        self.label(heading, 'Apple ID', heading=True).pack(side='left')
+        self.label(heading, textvariable=app.login_status, muted=True).pack(side='right')
         self.label(frame, '已保存的账号', muted=True).pack(anchor='w', pady=(0, 6))
         accounts = ttk.Frame(frame, style='Card.TFrame')
         accounts.pack(fill='x')
@@ -265,12 +268,12 @@ class DesktopUI:
                                        yscrollcommand=scrollbar.set)
         self.account_list.pack(fill='x')
         scrollbar.configure(command=self.account_list.yview)
-        self.account_list.bind('<<ListboxSelect>>', lambda _: self.account_buttons())
-        self.account_list.bind('<Double-Button-1>', lambda _: app.use_account())
+        self.account_list.bind('<<ListboxSelect>>', self.account_selected)
+        self.account_list.bind('<Double-Button-1>', lambda _: app.login())
         buttons = ttk.Frame(frame, style='Card.TFrame')
         buttons.pack(fill='x', pady=(8, 12))
         self.use_account_button = self.button(buttons, text='登录', style='Install.TButton',
-                                             command=app.use_account, width=0)
+                                             command=app.login, width=0)
         self.use_account_button.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self.delete_account_button = self.button(buttons, text='删除', style='Danger.TButton',
                                                 command=app.delete_account, width=6)
@@ -510,9 +513,14 @@ class DesktopUI:
         return ids[selected[0]] if selected and selected[0] < len(ids) else None
 
     def account_buttons(self):
-        enabled = self.selected_account() is not None and not self.app.task_running()
-        for button in (self.use_account_button, self.delete_account_button):
-            button.configure(state='normal' if enabled else 'disabled')
+        idle = not self.app.task_running()
+        self.use_account_button.configure(state='normal' if idle else 'disabled')
+        self.delete_account_button.configure(state='normal' if idle and self.selected_account() is not None else 'disabled')
+
+    def account_selected(self, _):
+        if self.selected_account() is not None and not self.app.task_running():
+            self.app.use_account()
+        self.account_buttons()
 
     def refresh_accounts(self, preferred=''):
         self.account_list.configure(state='normal')

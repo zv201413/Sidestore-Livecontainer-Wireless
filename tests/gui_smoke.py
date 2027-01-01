@@ -1,9 +1,11 @@
 """Open the source GUI without contacting Apple or an iPad."""
 from pathlib import Path
 import json
+import io
 import plistlib
 import sys
 import tempfile
+from types import SimpleNamespace
 import tkinter as tk
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
@@ -232,11 +234,70 @@ app.night_button.invoke()
 assert json.loads(settings.read_text())['saved_apple_ids'] == ['user@example.com']
 app.values['email'].set('another@example.com')
 app.values['password'].set('stale-password')
-app.ui.use_account_button.invoke()
+app.use_account()
 assert app.values['email'].get() == 'user@example.com'
 assert app.values['password'].get() == 'saved-secret-for-offline-test'
 assert app.process is None
 assert 'saved-secret-for-offline-test' not in app.log.get('1.0', 'end')
+
+# Connection checks preserve the password and do not send credentials to the worker.
+process = SimpleNamespace(stdin=io.StringIO(), stdout=[], poll=lambda: None, wait=lambda: 0)
+with patch('desktop.subprocess.Popen', return_value=process), patch('desktop.threading.Thread'):
+    app.start('inspect')
+assert app.values['password'].get() == 'saved-secret-for-offline-test'
+inspection_config = json.loads(process.stdin.getvalue())
+assert 'password' not in inspection_config and 'email' not in inspection_config
+app.process = None
+app.ui.set_busy(False)
+
+# Missing-password errors identify the field even when a preset IPA is selected.
+app.select_ipa('sidekite-stable')
+app.values['password'].set('')
+with patch('tkinter.messagebox.showerror') as error, patch('desktop.subprocess.Popen') as spawn:
+    app.start('install')
+assert error.call_args.args[1] == '请填写或选择：账户密码。'
+spawn.assert_not_called()
+app.use_account()
+
+# Login accepts typed credentials without any selected saved account, IPA or device.
+app.ui.account_list.selection_clear(0, 'end')
+app.values['email'].set('typed@example.invalid')
+app.values['password'].set('typed-test-secret')
+app.values['pairing_file'].set('')
+app.values['device_ip'].set('')
+app.values['ipa'].set('')
+app.ui.account_buttons()
+assert app.ui.use_account_button.cget('state') == 'normal'
+app.set_connection(True)
+process = SimpleNamespace(stdin=io.StringIO(), stdout=[], poll=lambda: None, wait=lambda: 0)
+with patch('desktop.subprocess.Popen', return_value=process), patch('desktop.threading.Thread'):
+    app.ui.use_account_button.invoke()
+assert json.loads(process.stdin.getvalue())['action'] == 'login'
+assert app.login_status.get() == '登录中…'
+assert app.connection_status.get() == '连接正常'
+app.process = None
+app.messages.put(('line', json.dumps({'event': 'auth_challenge', 'text': '输入验证码'})))
+app.poll()
+assert app.login_status.get() == '需要验证码'
+app.messages.put(('line', json.dumps({'event': 'authentication', 'success': True})))
+app.messages.put(('exit', 0))
+app.poll()
+assert app.login_status.get() == '登录成功'
+app.values['password'].set('changed-test-secret')
+assert app.login_status.get() == '未登录'
+app.messages.put(('line', json.dumps({'event': 'authentication', 'success': False})))
+app.messages.put(('exit', 1))
+app.poll()
+assert app.login_status.get() == '登录失败'
+assert app.connection_status.get() == '连接正常'
+app.login_status.set('登录中…')
+app.messages.put(('exit', 0))
+app.poll()
+assert app.login_status.get() == '登录失败'
+app.active_action = None
+app.ui.refresh_accounts('user@example.com')
+app.use_account()
+
 with patch.object(app, 'task_running', return_value=True):
     app.ui.set_busy(True)
     assert app.ui.use_account_button.cget('state') == 'disabled'
@@ -252,7 +313,7 @@ assert restored.log.cget('background') == '#1b1d21'
 assert restored.saved_apple_ids == ['user@example.com']
 assert restored.values['email'].get() == 'user@example.com'
 assert not restored.values['password'].get()
-restored.ui.use_account_button.invoke()
+restored.use_account()
 assert restored.values['password'].get() == 'saved-secret-for-offline-test'
 restored.ui.delete_account_button.invoke()
 assert restored.saved_apple_ids == []

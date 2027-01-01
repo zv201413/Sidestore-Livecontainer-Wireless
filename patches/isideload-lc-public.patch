@@ -143,3 +143,32 @@
 +        .machine_name("iloader".to_string())
          .build())
  }
+diff --git a/examples/cli/src/auth.rs b/examples/cli/src/auth.rs
+index 0ea309e..6fbde45 100644
+--- a/examples/cli/src/auth.rs
++++ b/examples/cli/src/auth.rs
+@@ -26,6 +26,9 @@ enum AuthAction {
+ 
+ #[derive(Debug, Args)]
+ struct LoginArgs {
++    /// Verify the account without replacing an existing saved developer session
++    #[arg(long)]
++    verify_only: bool,
+     /// Apple ID email to log in with
+     #[arg(short, long, env = "APPLE_ID")]
+     email: String,
+@@ -73,9 +76,11 @@ pub async fn run_auth_command(args: &AuthArgs) -> Result<(), Report> {
+             )
+             .await?;
+             let dev_session = DeveloperSession::from_account(&mut account).await?;
+-            storage.store(ADSID_KEY, &dev_session.adsid)?;
+-            storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
+-            storage.store(APPLE_ID_KEY, &login_args.email)?;
++            if !login_args.verify_only {
++                storage.store(ADSID_KEY, &dev_session.adsid)?;
++                storage.store(TOKEN_KEY, &serde_json::to_string(&dev_session.token)?)?;
++                storage.store(APPLE_ID_KEY, &login_args.email)?;
++            }
+             let (first_name, last_name) = account.get_name()?;
+             println!("Sucessfully logged in as {} {}", first_name, last_name);
+         }

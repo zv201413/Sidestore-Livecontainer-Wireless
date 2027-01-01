@@ -42,10 +42,13 @@ def emit(event, **data):
 
 
 def worker():
+    config = json.loads(sys.stdin.readline())
+    if config['action'] == 'login':
+        authenticate(config)
+        return
     import wireless
     logging.disable(logging.CRITICAL)
     from wifi_connection import load_record
-    config = json.loads(sys.stdin.readline())
     record = load_record(config['pairing_file'])
     mode = config.get('mode', 'upgrade')
     if mode not in ('upgrade', 'first-install'):
@@ -117,6 +120,29 @@ def worker():
     emit('complete', work_dir=str(run_dir), **result)
 
 
+def authenticate(config):
+    tool = signer_path()
+    if not tool.is_file():
+        raise ValueError('Missing compiled signer. Download the full desktop package.')
+    env = os.environ.copy()
+    password = config.pop('password')
+    env.update(APPLE_ID=config['email'], APPLE_PASSWORD=password)
+    emit('stage', text='正在验证 Apple ID；需要双重验证时，请在下方输入验证码并发送。')
+    command = [str(tool), '-L', 'warn', 'auth', 'login', '--verify-only',
+               '--anisette-server', config['anisette_server']]
+    process = subprocess.Popen(command, env=env, stdin=sys.stdin, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+    env.pop('APPLE_PASSWORD', None)
+    for line in process.stdout:
+        if 'Enter the 2FA code sent to' in line or 'most recently attempted 2FA Method failed' in line:
+            emit('auth_challenge', text='需要 Apple 双重验证码，请在下方输入并发送。')
+        emit('auth_output', text=line.rstrip().replace(password, '[密码已隐藏]') if password else line.rstrip())
+    success = process.wait() == 0
+    emit('authentication', success=success)
+    if not success:
+        raise RuntimeError('Apple 认证未通过；请查看上方账号、双重验证或网络错误。')
+
+
 def upgrade_identity(apps, bundle_id=None, team_id=None):
     """Pick an existing app only when the target and signing team are unambiguous."""
     candidates = [app for app in apps if not bundle_id or app['bundle_id'] == bundle_id]
@@ -142,6 +168,8 @@ class App:
         self.tk, self.ttk, self.root = tk, ttk, root
         self.messages = queue.Queue()
         self.process = None
+        self.active_action = None
+        self.login_status = tk.StringVar(value='未登录')
         self.connection_target = None
         self.pairing_dialog = None
         self.settings_path = Path(settings_path) if settings_path else Path.home() / 'LCWireless' / 'ui-settings.json'
@@ -183,6 +211,8 @@ class App:
         self.selected_family = 'livecontainer'
         self.extra_entries = []
         self.ui = DesktopUI(self, resources())
+        for key in ('email', 'password', 'anisette_server'):
+            self.values[key].trace_add('write', self.credentials_changed)
         self.apply_theme()
         self.values['ipa'].trace_add('write', self.ipa_changed)
         self.ipa_changed()
@@ -201,6 +231,20 @@ class App:
 
     def task_running(self):
         return self.process is not None and self.process.poll() is None
+
+    def credentials_changed(self, *_):
+        self.login_status.set('未登录')
+
+    def login(self):
+        if self.task_running():
+            return
+        email = self.values['email'].get().strip()
+        selected = self.ui.selected_account()
+        if selected and (not email or (email.casefold() == selected.casefold()
+                                      and not self.values['password'].get())):
+            if not self.use_account():
+                return
+        self.start('login')
 
     def apply_theme(self):
         self.ui.apply_theme()
@@ -285,7 +329,8 @@ class App:
             self.save_settings()
         except OSError:
             self.append('账号凭据已载入，但无法保存选择偏好。')
-        self.append('已载入保存的账号凭据；安装时完成 Apple 认证。')
+        self.append('已载入保存的账号凭据，尚未进行 Apple 认证。')
+        return True
 
     def delete_account(self):
         from tkinter import messagebox
@@ -525,11 +570,18 @@ class App:
             return
         config = {k: v.get().strip() if k != 'password' else v.get() for k, v in self.values.items()}
         config['app_family'] = self.selected_family
-        required = ['pairing_file', 'device_ip']
+        required = ['email', 'password', 'anisette_server'] if action == 'login' else ['pairing_file', 'device_ip']
         if action == 'install':
             required += ['ipa', 'email', 'password', 'work_dir']
-        if any(not config[k] for k in required):
-            messagebox.showerror('填写信息', '请填写必需项并选好文件。')
+        labels = {'pairing_file': 'Remote Pairing 文件', 'device_ip': '设备 Wi-Fi 地址',
+                  'ipa': 'IPA 文件或下载地址', 'email': 'Apple ID', 'password': '账户密码',
+                  'work_dir': '备份与结果目录', 'anisette_server': 'Anisette 服务地址'}
+        missing = [key for key in required if not config[key]]
+        if missing:
+            messagebox.showerror('填写信息', '请填写或选择：' + '、'.join(labels[key] for key in missing) + '。', parent=self.root)
+            entry = self.ui.entries.get(missing[0])
+            if entry is not None:
+                entry.focus_set()
             return
         if action == 'install':
             prompt = ('首次无线安装：设备必须已配对且允许开发者应用。\n软件会检查设备，已有目标应用时停止，请改选覆盖更新。'
@@ -538,17 +590,23 @@ class App:
             if not messagebox.askokcancel('确认无线安装', prompt):
                 return
         config['action'] = action
+        if action == 'inspect':
+            config.pop('email', None)
+            config.pop('password', None)
         command = worker_command()
         kwargs = {'start_new_session': True} if os.name != 'nt' else {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', **kwargs)
         self.process.stdin.write(json.dumps(config) + '\n')
         self.process.stdin.flush()
-        self.connection_target = self.current_connection_target()
-        self.set_connection(False, '检查中')
-        self.values['password'].set('')
+        self.active_action = action
+        if action == 'login':
+            self.login_status.set('登录中…')
+        else:
+            self.connection_target = self.current_connection_target()
+            self.set_connection(False, '检查中')
         self.ui.set_busy(True)
-        self.status.set('任务进行中…')
+        self.status.set('正在登录 Apple ID…' if action == 'login' else '任务进行中…')
         process = self.process
         def read():
             for line in process.stdout:
@@ -562,6 +620,13 @@ class App:
                 kind, value = self.messages.get_nowait()
                 if kind == 'exit':
                     self.ui.set_busy(False)
+                    if self.active_action == 'login':
+                        if self.login_status.get() == '已取消':
+                            continue
+                        if value or self.login_status.get() != '登录成功':
+                            self.login_status.set('登录失败')
+                            self.status.set('Apple 登录未完成，请查看日志中的账号、验证码或网络错误。')
+                        continue
                     if value:
                         self.set_connection(False, '任务失败')
                         self.status.set('任务未完成，请查看日志；如已开始安装，先检查设备版本。')
@@ -573,7 +638,19 @@ class App:
                 except ValueError:
                     self.append(value)
                     continue
-                if event.get('event') == 'stage':
+                if event.get('event') == 'authentication':
+                    success = event.get('success') is True
+                    text = '登录成功' if success else '登录失败'
+                    self.login_status.set(text)
+                    self.status.set('Apple ID ' + text)
+                    self.append('Apple ID ' + text + ('，已通过账号认证与开发者会话检查。' if success else '，请查看上方错误。'))
+                elif event.get('event') == 'auth_challenge':
+                    self.login_status.set('需要验证码')
+                    self.status.set(event['text'])
+                    self.append(event['text'])
+                elif event.get('event') == 'auth_output':
+                    self.append(event['text'])
+                elif event.get('event') == 'stage':
                     self.status.set(event['text'])
                     self.append(event['text'])
                 elif event.get('event') == 'inspection':
@@ -617,12 +694,16 @@ class App:
 
     def cancel(self):
         if self.process and self.process.poll() is None:
-            self.set_connection(False, '已取消')
+            if self.active_action == 'login':
+                self.login_status.set('已取消')
+            else:
+                self.set_connection(False, '已取消')
             if os.name == 'nt':
                 subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'], capture_output=True)
             else:
                 os.killpg(self.process.pid, signal.SIGTERM)
-            self.status.set('已请求取消；先检查设备版本，再决定是否重试。')
+            self.status.set('已取消 Apple 登录。' if self.active_action == 'login' else
+                            '已请求取消；先检查设备版本，再决定是否重试。')
 
     def close(self):
         self.cancel()
