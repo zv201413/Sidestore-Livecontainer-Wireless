@@ -18,6 +18,13 @@ use crate::sideload::cert_identity::APPLE_ROOT;
 use crate::{SideloadError, anisette::AnisetteClientInfo, util::plist::PlistDataExtract};
 
 const URL_BAG: &str = "https://gsa.apple.com/grandslam/GsService2/lookup";
+pub(super) const APPLICATION_NAME: &str = "LCWireless";
+const APPLICATION_BUNDLE_ID: &str = "com.zv.lcwireless";
+
+pub(super) fn srp_client_data(mut data: Dictionary) -> Dictionary {
+    data.insert("capp".into(), plist::Value::String(APPLICATION_NAME.into()));
+    data
+}
 
 pub struct GrandSlam {
     pub client: reqwest_middleware::ClientWithMiddleware,
@@ -142,13 +149,11 @@ impl GrandSlam {
         additional_headers: Option<HeaderMap>,
         retry_limit: Option<u32>,
     ) -> Result<Dictionary, Report> {
+        let headers = Self::plist_headers(&self.client_info, body, additional_headers.as_ref())?;
         let result = self
-            .post(url)?
-            .headers(
-                additional_headers
-                    .clone()
-                    .unwrap_or_else(reqwest::header::HeaderMap::new),
-            )
+            .client
+            .post(url)
+            .headers(headers)
             .body(plist_to_xml_string(body))
             .send()
             .await
@@ -195,6 +200,33 @@ impl GrandSlam {
             })?;
 
         Ok(response_plist)
+    }
+
+    fn plist_headers(
+        client_info: &AnisetteClientInfo,
+        body: &Dictionary,
+        additional_headers: Option<&HeaderMap>,
+    ) -> Result<HeaderMap, Report> {
+        let mut headers = Self::base_headers(client_info, false)?;
+        if let Some(extra) = additional_headers {
+            headers.extend(extra.clone());
+        }
+        let operation = body
+            .get("Request")
+            .and_then(plist::Value::as_dictionary)
+            .and_then(|request| request.get("o"))
+            .and_then(plist::Value::as_string);
+        if matches!(operation, Some("init" | "complete")) {
+            headers.insert(
+                "X-Apple-Client-App-Name",
+                HeaderValue::from_static(APPLICATION_NAME),
+            );
+            headers.insert(
+                "X-Apple-I-Client-Bundle-Id",
+                HeaderValue::from_static(APPLICATION_BUNDLE_ID),
+            );
+        }
+        Ok(headers)
     }
 
     fn base_headers(
@@ -292,5 +324,64 @@ impl GrandSlamErrorChecker for Dictionary {
         }
 
         Ok(self)
+    }
+}
+
+#[cfg(test)]
+mod application_identity_tests {
+    use super::*;
+
+    fn headers_for(operation: &str) -> HeaderMap {
+        let client_info = AnisetteClientInfo {
+            client_info: "test-client".into(),
+            user_agent: "test-agent".into(),
+        };
+        let mut request = Dictionary::new();
+        request.insert("o".into(), plist::Value::String(operation.into()));
+        let mut body = Dictionary::new();
+        body.insert("Request".into(), plist::Value::Dictionary(request));
+        let mut extra = HeaderMap::new();
+        extra.append("X-Apple-Client-App-Name", HeaderValue::from_static("old-app"));
+        extra.append("X-Apple-Client-App-Name", HeaderValue::from_static("duplicate-app"));
+        extra.insert("Connection", HeaderValue::from_static("close"));
+        GrandSlam::plist_headers(&client_info, &body, Some(&extra)).unwrap()
+    }
+
+    #[test]
+    fn srp_requests_use_actual_application_identity_once() {
+        for operation in ["init", "complete"] {
+            let headers = headers_for(operation);
+            assert_eq!(headers.get_all("X-Apple-Client-App-Name").iter().count(), 1);
+            assert_eq!(headers["X-Apple-Client-App-Name"], APPLICATION_NAME);
+            assert_eq!(headers["X-Apple-I-Client-Bundle-Id"], APPLICATION_BUNDLE_ID);
+            assert_eq!(headers["Connection"], "close");
+        }
+    }
+
+    #[test]
+    fn token_requests_preserve_their_authentication_identity() {
+        let client_info = AnisetteClientInfo {
+            client_info: "test-client".into(),
+            user_agent: "test-agent".into(),
+        };
+        let mut request = Dictionary::new();
+        request.insert("o".into(), plist::Value::String("apptokens".into()));
+        let mut body = Dictionary::new();
+        body.insert("Request".into(), plist::Value::Dictionary(request));
+        let headers = GrandSlam::plist_headers(&client_info, &body, None).unwrap();
+        assert_eq!(headers["X-Apple-Client-App-Name"], "Xcode");
+        assert_eq!(headers["X-Apple-I-Client-Bundle-Id"], "com.apple.dt.Xcode");
+    }
+
+    #[test]
+    fn original_and_resynced_data_keep_the_same_application_name() {
+        for identity in ["original-data", "resynced-data"] {
+            let mut data = Dictionary::new();
+            data.insert("capp".into(), plist::Value::String("Xcode".into()));
+            data.insert("X-Apple-I-MD".into(), plist::Value::String(identity.into()));
+            let data = srp_client_data(data);
+            assert_eq!(data["capp"].as_string(), Some(APPLICATION_NAME));
+            assert_eq!(data["X-Apple-I-MD"].as_string(), Some(identity));
+        }
     }
 }

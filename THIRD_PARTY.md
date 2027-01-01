@@ -10,6 +10,8 @@
 
 原签名二进制及临时任务脚本没有作为发布软件上传；发布工具从本仓库源码在 GitHub Actions 重新构建。新软件版本为 `isidecli 0.2.0-lc.1`。
 
+GrandSlam 初始／密码证明请求的应用身份与认证数据重新同步修改参考 [isideload PR #41](https://github.com/nab138/isideload/pull/41)，使用本助手的 `LCWireless` / `com.zv.lcwireless` 身份，并同步 `capp` 字段；其他认证请求保留原有身份。对应修改与测试一并包含在上述补丁中。
+
 ## Python 运行依赖
 
 无线后端使用 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) 11.12.0（GPL-3.0），其用户态通道使用 pmd-pytcp / pmd-net-addr 等依赖，桌面界面使用 Python / Tcl / Tk。完整依赖由构建流程安装，PyInstaller 收集运行依赖；依赖的版权与许可证保留各自条款。

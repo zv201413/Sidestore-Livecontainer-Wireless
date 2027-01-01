@@ -133,7 +133,12 @@ def authenticate(config):
     process = subprocess.Popen(command, env=env, stdin=sys.stdin, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
     env.pop('APPLE_PASSWORD', None)
+    initial_error = False
     for line in process.stdout:
+        if 'GrandSlam error during initial login request' in line:
+            initial_error = True
+        if initial_error and '-20970' in line:
+            emit('auth_output', text='Apple 在初始登录请求中返回 -20970，此时尚未校验密码；请检查客户端认证兼容性和账号标识。')
         if 'Enter the 2FA code sent to' in line or 'most recently attempted 2FA Method failed' in line:
             emit('auth_challenge', text='需要 Apple 双重验证码，请在下方输入并发送。')
         emit('auth_output', text=line.rstrip().replace(password, '[密码已隐藏]') if password else line.rstrip())

@@ -15,7 +15,7 @@ import desktop
 
 
 class DesktopWorkerTests(unittest.TestCase):
-    def exercise_login(self, code=0):
+    def exercise_login(self, code=0, output=None):
         config = dict(action='login', email='offline@example.invalid',
                       password='offline-login-secret', anisette_server='test.invalid')
         with tempfile.TemporaryDirectory() as temp:
@@ -24,8 +24,9 @@ class DesktopWorkerTests(unittest.TestCase):
             captured = {}
             def launch(command, **kwargs):
                 captured.update(command=command, env=dict(kwargs['env']), stdin=kwargs['stdin'])
-                return SimpleNamespace(stdout=io.StringIO('Enter the 2FA code sent to your devices:\n'
-                                                         'offline-login-secret\n'), wait=lambda: code)
+                text = output if output is not None else ('Enter the 2FA code sent to your devices:\n'
+                                                         'offline-login-secret\n')
+                return SimpleNamespace(stdout=io.StringIO(text), wait=lambda: code)
             with patch('sys.stdin', io.StringIO(json.dumps(config) + '\n')), \
                     patch('desktop.signer_path', return_value=signer), \
                     patch('desktop.subprocess.Popen', side_effect=launch), \
@@ -55,6 +56,12 @@ class DesktopWorkerTests(unittest.TestCase):
         self.assertIn('Apple 认证未通过', str(error))
         events.assert_any_call('authentication', success=False)
         self.assertNotIn(unittest.mock.call('authentication', success=True), events.call_args_list)
+
+    def test_initial_20970_is_not_reported_as_a_wrong_password(self):
+        _, events, error = self.exercise_login(code=1, output='GrandSlam error during initial login request\n'
+                                                            'Auth error -20970: account information incorrect\n')
+        self.assertIsNotNone(error)
+        events.assert_any_call('auth_output', text='Apple 在初始登录请求中返回 -20970，此时尚未校验密码；请检查客户端认证兼容性和账号标识。')
 
     def exercise(self, mode, apps, bundle_id='com.kdt.livecontainer', config_overrides=None):
         with tempfile.TemporaryDirectory() as temp:

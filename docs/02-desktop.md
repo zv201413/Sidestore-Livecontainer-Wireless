@@ -70,6 +70,8 @@ Linux 校验：`sha256sum --ignore-missing -c SHA256SUMS-linux-x86_64.txt`。mac
 
 检查无线连接与安装均保留密码输入。选择“SideKite（最新版）”等官方预设后，不需要再手动选择 IPA；缺少必填内容时，弹窗明确列出字段，例如“请填写或选择：账户密码。”
 
+如果日志同时显示 `GrandSlam error during initial login request` 和 `-20970`，错误发生在密码校验前，不能仅凭“账户信息输入不正确”的服务端文字认定密码错误。此版本使用助手自身的应用身份，并保持认证数据重新同步后的一致性；参考 [上游同类问题](https://github.com/nab138/iloader/issues/1648) 与 [修复讨论](https://github.com/nab138/isideload/pull/41)。更新完整客户端后重试，保留具体错误代码和发生阶段用于排查。
+
 账号列表与夜间模式记录在用户目录的 `LCWireless/ui-settings.json`。密码通过系统凭据存储保存：Windows 凭据管理器、macOS 钥匙串或 Linux Secret Service。设置文件不写入密码；系统凭据存储不可用或被锁定时，软件会提示解锁后重试。凭据属于当前电脑，复制便携 ZIP 不会同时迁移密码。
 
 ## 一次点击完成电脑端流程
