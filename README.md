@@ -59,3 +59,38 @@ v1.3.0 更新登录认证请求与错误提示，支持保存配对 XML、备注
 三种方案分别说明系统、网络和配对条件。自动续签与免 VPN 是两项能力，需要分别确认。
 
 无线助手由本项目开发，软件在 [GitHub Actions](https://github.com/zv201413/Sidestore-Livecontainer-Wireless/actions/workflows/build.yml) 编译。LC、Ultimate、SideKite 和官方设备端工具由各自上游维护，来源与许可证见 [说明](THIRD_PARTY.md)。
+
+## 鸣谢
+
+感谢以下项目的作者与维护者，为电脑助手的开发、打包以及设备端安装与续签教程提供基础工具和参考资料。
+
+### 电脑助手的开发与构建
+
+| 项目 | 主要用途 |
+| --- | --- |
+| [nab138/isideload（含 isidecli）](https://github.com/nab138/isideload) | Apple ID 认证、Apple 开发者接口、证书、描述文件和 IPA 签名；本项目保留上游源码并加入兼容补丁，编译为内置签名工具。 |
+| [doronz88/pymobiledevice3](https://github.com/doronz88/pymobiledevice3) | Remote Pairing、无线设备通道、应用安装、小型配置备份和安装结果核验。 |
+| [jkcoxson/idevice](https://github.com/jkcoxson/idevice) | isideload 所依赖的 iOS 设备通信库。 |
+| [nab138/iloader](https://github.com/nab138/iloader) | Apple 登录兼容修复参考、Anisette 服务器配置复用，以及无配对时的 USB 首次安装入口。 |
+| [LiveContainer/SideSign](https://github.com/LiveContainer/SideSign) | GrandSlam 客户端信息兼容处理参考。 |
+| [python/cpython](https://github.com/python/cpython) | Python 运行环境及 tkinter 标准库。 |
+| [tcltk/tk](https://github.com/tcltk/tk) | 跨平台桌面界面基础。 |
+| [jaraco/keyring](https://github.com/jaraco/keyring) | 调用 Windows 凭据管理器、macOS 钥匙串和 Linux Secret Service 保存本机账号密码。 |
+| [pyinstaller/pyinstaller](https://github.com/pyinstaller/pyinstaller) | 打包桌面界面、后台程序、签名工具及运行依赖。 |
+| [jrsoftware/issrc（Inno Setup）](https://github.com/jrsoftware/issrc) | 制作 Windows Setup.exe 安装包。 |
+
+### 设备端应用与教程参考
+
+| 项目 | 主要用途 |
+| --- | --- |
+| [SideStore/SideStore](https://github.com/SideStore/SideStore) | 设备端签名、安装与续签，以及官方 IPA 下载来源。 |
+| [LiveContainer/LiveContainer](https://github.com/LiveContainer/LiveContainer) | 容器应用运行、官方 LC＋SideStore 一体包与独立 LC 的下载和安装指南。 |
+| [123huaiyy/LiveContainer-Ultimate](https://github.com/123huaiyy/LiveContainer-Ultimate) | Ultimate 三合一安装、设置与续签方案参考。 |
+| [zhosix/sidekite](https://github.com/zhosix/sidekite) | SideKite 官方 IPA 来源，以及设备端签名、安装和续签路线。 |
+| [zhosix/sidekitepair](https://github.com/zhosix/sidekitepair) | SideKite 配套的设备连接、配对及安装工具参考。 |
+| [zhosix/ldprobe](https://github.com/zhosix/ldprobe) | 免 VPN 设备直连技术说明与公开测试条件参考。 |
+| [jkcoxson/idevice_pair](https://github.com/jkcoxson/idevice_pair) | 经 USB 准备本设备 Remote Pairing 文件。 |
+| [FrizzleM/SideInstaller](https://github.com/FrizzleM/SideInstaller) | 官方设备端安装路线与兼容条件参考。 |
+| [FrizzleM/siboot](https://github.com/FrizzleM/siboot) | 设备端自配对、签名与首次安装流程参考。 |
+
+各项目的具体来源、使用方式、修改补丁及许可证说明见 [THIRD_PARTY.md](THIRD_PARTY.md)。
